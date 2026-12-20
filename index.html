@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>Everbloom • A garden that never wilts</title>
+<style>
+@font-face{font-family:Garden;src:url(serif.woff)}
+@font-face{font-family:Garden;src:url(serif_Italic.woff);font-style:italic}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#281728;color:#fff9ea;font:14px Arial,sans-serif}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:#1c1420;opacity:var(--veil,0)}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#lights,#bloom,main,time{pointer-events:none}
+main{position:fixed;inset:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;text-align:center;padding-top:14vh;background:linear-gradient(#37132b70,transparent 48%);text-shadow:0 2px 16px #381028ad}
+h1{margin:0;font:400 min(10vw,8.5vh)/1.1 Garden;letter-spacing:-.035em}
+p{font:italic min(6vw,4.3vh)/1.12 Garden;margin:1.8vh 0}
+
+time,small{font:500 clamp(10px,1.5vh,15px) Arial;letter-spacing:.36em;text-shadow:0 1px 6px #411923}
+small{display:block;margin-bottom:1.5vh}
+time{position:fixed;top:7%;width:100%;text-align:center;opacity:0}
+#replay{position:fixed;left:0;right:0;bottom:max(5vh,env(safe-area-inset-bottom));text-align:center;font:italic min(4.6vw,2.8vh)/1 Garden;letter-spacing:.04em;opacity:0;pointer-events:none;text-shadow:0 1px 10px #411923;transition:opacity 1.6s ease 1.4s}
+body.ended #replay{opacity:.82}
+#bloom{mix-blend-mode:screen;filter:blur(9px);opacity:0}
+
+nav{position:fixed;bottom:max(5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}
+button{font:15px Garden,serif;border:1px solid #fff7;color:inherit;background:#30192dbd;border-radius:30px;padding:12px 18px;cursor:pointer}
+button:hover,button:focus-visible{background:#58304b}
+#walk{background:#fff3d8;color:#492738}
+aside{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;gap:6px}
+aside button{font:13px Arial;padding:10px 13px}
+#stick{display:none;position:fixed;bottom:7%;left:6%;width:106px;height:106px;touch-action:none;border-radius:50%;background:#30192d44;border:1px solid #fff9}
+#stick i{display:block;margin:31px;width:42px;height:42px;border-radius:50%;background:#fff9}
+.walking nav,.film nav,.walking #walk,.ended #replay{display:none}
+@media(pointer:coarse),(any-pointer:coarse){.walking #stick{display:block}}
+output{position:fixed;bottom:18%;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:85%;padding:10px 16px;background:#251728bf;border-radius:18px;pointer-events:none}
+output:empty{display:none}
+#aim{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 1px 1px #181222)}
+.walking #aim{display:block}
+body.walking.aiming,body.walking.aiming *{cursor:none!important}
+.walking.aiming aside,.walking.aiming.seated #benchControls:not([hidden]){display:none}
+#jump{display:none;position:fixed;right:6%;bottom:8%;width:76px;height:76px;padding:0;border-radius:50%;touch-action:none;user-select:none}
+@media(any-pointer:coarse){.walking:not(.aiming) #jump{display:block}}
+
+.ended nav{align-items:center;flex-direction:column;gap:5px;animation:invite 1s ease both}
+@keyframes invite{from{opacity:0;bottom:2vh}to{opacity:1}}
+#walk{font:italic clamp(19px,4vw,25px) Garden;padding:13px 26px;box-shadow:0 3px 28px #ffcb8666}
+#movie{font:13px Arial;background:#23162a99;border-color:transparent}
+dialog{color:#fff5dc;background:linear-gradient(145deg,#3c2337,#21192f);width:min(390px,94vw);border:1px solid #ffe1c049;border-radius:25px;padding:23px;box-shadow:0 16px 60px #10051770}
+dialog::backdrop{background:#12091f66}
+dialog h2{font:italic 31px Garden;margin:0 0 18px}
+dialog button,dialog a,dialog label{font:14px Arial}
+dialog a{color:#acf4c6;display:block;margin:18px 0 6px;text-decoration:none}
+dialog label{display:block;margin:14px 0 6px}
+dialog select{width:100%;border-radius:10px;padding:10px;color:#321b30;background:#fff4dd}
+dialog input{width:100%}
+dialog #close{float:right;font-size:20px;padding:4px 10px}
+#controls{display:flex;gap:8px;margin:10px 0}
+#play{background:#fff3d8;color:#492738;flex:1}
+#status{font:13px/1.4 Arial;color:#efcdd7;overflow-wrap:anywhere}
+#spotify{border-top:1px solid #ffffff30;padding-top:15px}
+@media(max-width:540px){aside button{padding:8px 10px}time{top:12%}}
+.walking.inReach #aim path:last-child{stroke:#ffdd74;stroke-width:3}
+.walking.inReach #aim{filter:drop-shadow(0 0 4px #ec9026)}
+
+#inventory{display:none;position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:5px;padding:5px;background:#211a28df;border:1px solid #ffe3ab85;border-radius:8px;box-shadow:0 4px 12px #12061188}
+.walking #inventory{display:flex}
+#inventory button{position:relative;width:60px;height:60px;padding:0;border:2px solid #947d73;border-radius:4px;background:linear-gradient(#241e2c,#554051);box-shadow:inset 2px 3px 0 #120c1b88;touch-action:manipulation}
+#inventory [aria-pressed=true]{border-color:#ffe8ad;outline:2px solid #ffce7b88;background:linear-gradient(#483143,#79534a)}
+#inventory canvas{position:static;display:block;width:100%;height:100%;pointer-events:none}
+#inventory span{position:absolute;top:3px;left:5px;font:bold 12px monospace;text-shadow:0 1px 3px #000}
+@media(max-width:540px),(max-height:480px){#inventory button{width:46px;height:46px}#inventory{bottom:max(8px,env(safe-area-inset-bottom))}output{bottom:24%}}
+@media(max-width:415px){#stick{left:3%;bottom:15%}#jump{right:3%;bottom:16%}}
+
+#skyLine{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#benchControls{position:fixed;bottom:max(110px,17vh);left:50%;transform:translateX(-50%);white-space:nowrap}
+#benchControls:not([hidden]){display:flex;justify-content:center;gap:8px;align-items:center}
+#benchControls button,#dayChoice,#lookbook{border:1px solid #ffe2b799;background:#2b192dd9;color:#ffedcc;padding:12px 17px;border-radius:24px;font:16px Garden}
+#benchControls #sit{background:#ffedc9;color:#42212c}
+.seated #benchControls{bottom:max(30px,7vh)}
+.seated #aim,.seated #stick,.seated #inventory,.seated #jump,.seated output{display:none!important}
+@media(max-width:560px){#benchControls button,#dayChoice,#lookbook{padding:11px 9px;font-size:14px}#benchControls{gap:4px;max-width:98vw;flex-wrap:wrap}}
+@media(max-height:460px){#benchControls{bottom:68px}}
+#player{max-height:90dvh;overflow:auto}
+#player input[type=checkbox]{width:auto;accent-color:#ffda91}
+#player input[type=range]{accent-color:#ffda91;margin:10px 0 0}
+#player summary{cursor:pointer;color:#ffdfa5;margin:14px 0 7px}
+#player textarea{width:100%;border:1px solid #fff3;border-radius:10px;padding:10px;background:#1d1326;color:#fff8df;font:14px/1.4 Arial;resize:vertical}
+#player .hint{font:13px/1.45 Arial;color:#f1d8de;margin:7px 0}
+#player #files{font-size:13px}
+#files::file-selector-button{background:#ffefd1;color:#361934;border:none;border-radius:14px;padding:8px 12px;cursor:pointer}
+#player #saveList{padding:9px 13px;font-size:13px}
+#wide{display:none;font-size:19px;line-height:1}
+@media(any-pointer:coarse){#wide{display:block}}
+@media(orientation:landscape) and (max-height:520px){
+ aside{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+ aside button{font-size:12px;padding:7px 9px}
+ #stick{bottom:4%;left:max(4%,env(safe-area-inset-left))}
+ #jump{bottom:5%;right:max(4%,env(safe-area-inset-right))}
+}
+
+#roomPanel h2{margin-bottom:8px}
+#roomPanel button{padding:10px 13px;margin:4px 0}
+#closeRoom{float:right}
+#roomPanel input{width:100%;padding:10px 12px;border-radius:10px;background:#fff4dd;border:0;color:#44263a;font:14px Arial}
+#hostRoom,#joinRoom,#meet{background:#ffedc9;color:#45253c}
+#roomPanel .fine{color:#f3c9d6;font:13px/1.45 Arial}
+#roomStatus{line-height:1.5;margin:12px 0}
+#compass{position:fixed;left:50%;bottom:103px;transform:translateX(-50%);padding:7px 13px;font:13px Arial;white-space:nowrap}
+body:not(.walking) #compass,.seated #compass{display:none}
+.walking:has(#benchControls:not([hidden])) #compass{bottom:auto;top:10px}
+@media(max-width:440px){aside{gap:3px}aside button{font-size:12px;padding:8px}#compass{bottom:70px}.walking:has(#benchControls:not([hidden])) #compass{display:none}}
+#bloom{filter:blur(7px) saturate(1.25)}
+#weatherBox{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;display:none;gap:5px}
+.walking:not(.aiming) #weatherBox{display:flex}
+#weather,#quiet{border:1px solid #ffe3bd70;color:#fff6de;border-radius:22px;background:#28182ece;font:13px Arial;padding:9px}
+#weather option{background:#30192d}
+#player input[type=range]{margin:5px 0;cursor:pointer}
+#timestamps,.split{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#timestamps{color:#f7d4c3;font:12px monospace}
+.split label{margin:8px 0 0;flex:1}
+#player .split select{margin-top:6px}
+#player hr{border:0;border-top:1px solid #ffffff24;margin:13px 0}
+#player #offset{width:75px;background:#fff5da;color:#342037;border:0;border-radius:9px;padding:8px}
+#benchControls{max-width:96vw;flex-wrap:wrap;width:max-content}
+body.quiet :is(aside,#weatherBox,#benchControls,#aim,#inventory,#stick,#jump,output,#compass){display:none!important}
+@media(max-width:620px){#weatherBox{top:53px;left:8px}#weather,#quiet{font-size:12px;padding:7px}aside{right:7px}}
+@media(max-height:460px){#weatherBox{top:6px;left:7px}.seated #benchControls{bottom:10px}#benchControls button,#dayChoice,#lookbook{padding:7px 10px;font-size:14px}}
+body.flying,body.flying *{cursor:none!important}
+body.flying :is(aside,main,time,nav,#weatherBox,#benchControls,#aim,#inventory,#stick,#jump,output,#compass,#home){display:none!important}
+#home{display:none;position:fixed;left:14px;top:max(63px,calc(env(safe-area-inset-top) + 50px));padding:5px 13px 5px 5px;align-items:center;gap:7px;color:#652e43;font:italic 16px Garden,serif;background:linear-gradient(110deg,#fff7db,#ffdfec);border:1px solid #fff9ea;box-shadow:0 3px 13px #35183047,inset 0 -3px 0 #e69fb64d;transition:transform .22s}
+.walking:not(.seated):not(.quiet):not(.aiming) #home{display:flex}
+#home svg{width:32px;height:32px;transition:transform .35s}
+#home:hover svg{transform:rotate(23deg)}
+#home:hover{transform:translateY(-2px)}
+#home:active{transform:scale(.96)}
+#home kbd{font:11px Arial;color:#7b3d52;border:1px solid #cf819977;border-radius:6px;padding:3px 5px}
+@media(any-pointer:coarse){#home kbd{display:none}}
+@media(max-width:620px){#home{top:98px;left:8px;font-size:14px}#home svg{width:26px;height:26px}}
+@media(max-height:460px){#home{top:48px;left:8px;font-size:14px}#home svg{width:24px;height:24px}}
+#benchControls #wish{background:linear-gradient(135deg,#77264e,#ad445e);color:#fff6d8;border-color:#ffcfaf}
+#lookbook option{color:#41233d;background:#fff1da}
+</style>
+<body class="film">
+<canvas id="field" aria-label="Flower field. WASD to walk, move the mouse to look, Escape to release the cursor, Space to jump, P to pause, M for music, R for the film."></canvas>
+<canvas id="bloom" aria-hidden="true"></canvas><time aria-hidden="true"></time>
+<canvas id="lights" aria-hidden="true"></canvas>
+<div id="weatherBox"><select id="weather" aria-label="Weather" title="Weather · B">
+<option value="clear">☀ Clear</option><option value="rain">☂ Rain</option><option value="storm">ϟ Thunderstorm</option><option value="fog">≋ Fog</option><option value="wind">〰 Wind</option><option value="aurora">✦ Aurora</option></select>
+<button id="quiet" title="Hide controls · H" aria-label="Hide controls. Tap the meadow or press H to restore.">◩</button></div>
+<button id="home" title="Back to center · G"><svg viewBox="0 0 40 40" aria-hidden="true">
+<g fill="#f795af" stroke="#df688b" stroke-width="1.2">
+<ellipse id="petal" cx="20" cy="10" rx="6.5" ry="9"/>
+<use href="#petal" transform="rotate(60 20 20)"/><use href="#petal" transform="rotate(120 20 20)"/><use href="#petal" transform="rotate(180 20 20)"/><use href="#petal" transform="rotate(240 20 20)"/><use href="#petal" transform="rotate(300 20 20)"/></g>
+<circle cx="20" cy="20" r="10" fill="#ffdc82" stroke="#ffefb2"/>
+<path fill="#ae405e" d="M20 26C12 20 14 14 18 16L20 18L22 16C26 14 28 20 20 26Z"/></svg>Back to center <kbd>G</kbd></button>
+<section id="benchControls" hidden>
+<button id="sit">Sit on bench · E</button><button id="third" title="Click the meadow to look around. Esc returns to controls." hidden>Third person · C</button><button id="aerial" title="Fly until you press Esc or tap the meadow" hidden>Aerial view</button>
+<select id="lookbook" hidden aria-label="Choose your outfit"><option value="-1">Outfit ♡</option><option value="0">Juniper</option><option value="1">Rosebud</option><option value="2">Twilight</option><option value="3">Honey</option></select>
+<button id="wish" hidden title="Release floating lanterns together">✧ Make a wish</button>
+<select id="dayChoice" aria-label="Time of day" hidden><option value="auto">Day cycle</option><option value=".265">Sunset</option><option value=".5">Moonlight</option><option value=".735">Sunrise</option></select>
+</section>
+<main><h1>An entire garden</h1><p>just for you..</p></main>
+<div id="message" role="status" style="position:absolute;clip-path:inset(50%)"></div>
+<div id="skyLine" aria-live="polite"></div>
+<button id="compass" hidden>♡ Together</button>
+<dialog id="roomPanel" aria-labelledby="roomHeading">
+<button id="closeRoom" aria-label="Close">×</button>
+<h2 id="roomHeading">A garden for two</h2>
+<div id="roomStatus" role="status">Invite someone to walk with you, wherever they are.</div>
+<button id="hostRoom">Create an invite</button>
+<div id="joinRow"><label for="joinCode">Have an invitation?</label><input id="joinCode" autocomplete="off" placeholder="Paste a link or code"><button id="joinRoom">Join</button></div>
+<div id="shareRow" hidden><input id="inviteLink" aria-label="Invitation link" readonly><button id="copyRoom">Copy link</button></div>
+<button id="meet" hidden>Meet at the bench</button>
+<button id="give" hidden>Give flower</button>
+<button id="leaveRoom" hidden>Leave</button>
+<div class="fine">Only share your link with someone you trust. Anyone with it can take the second seat. Online play uses PeerJS and a direct connection that may reveal your IP address to your partner. No camera or microphone.</div>
+</dialog>
+<dialog id="player" aria-labelledby="playerTitle">
+<button id="close" aria-label="Close music player">×</button>
+<h2 id="playerTitle">Garden music</h2>
+<label for="songs">Play here</label>
+<select id="songs"><option value="music/sunlit.mp3">Sunlit Petals</option><option value="music/moonrise.mp3">Moonrise</option><option id="customTrack" hidden value="music/song.mp3">My song · music/song.mp3</option></select>
+<div id="controls"><button id="previous">Prev</button><button id="play">Play</button><button id="next">Next</button></div>
+<label><input type="checkbox" id="shuffle" checked> Shuffle songs</label>
+<input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Song position">
+<div id="timestamps"><span id="elapsedTime">0:00</span><span id="totalTime">0:00</span></div>
+<div id="status" role="status">Play a track to see the words in the sky.</div>
+<label for="volume">Music volume</label><input id="volume" type="range" min="0" max="100" value="65">
+<div class="split"><label><input type="checkbox" id="showSky" checked> Floating lyrics</label><select id="placement" aria-label="Lyric position" style="width:52%"><option value="sky">In the sky</option><option value="side">Beside the path</option><option value="alternate">Sky &amp; sides</option></select></div>
+<div class="split"><label for="offset">Lyric timing in seconds</label><input id="offset" type="number" min="-20" max="20" step="0.1" value="0"></div>
+<div class="hint">Positive values show words earlier. Press L to switch placement.</div>
+<hr><label><input id="nature" type="checkbox" checked> Rain, wind &amp; thunder sounds</label>
+<label><input id="noFlash" type="checkbox"> Disable lightning flashes</label>
+<hr><label for="files">Add songs and optional lyrics</label>
+<input type="file" id="files" multiple accept="audio/*,.mp3,.lrc,.txt,.json">
+<div class="hint">Choose a song and its matching lyrics together, like Rose.mp3 and Rose.lrc.</div>
+
+<details id="editLyrics"><summary>Lyrics &amp; playlist</summary>
+<label for="words">Lyrics for the selected song</label>
+<textarea id="words" rows="5" placeholder="One line at a time, or use timestamps like [00:12.50] A little light"></textarea>
+<div class="hint">Plain lines are spaced evenly over the song. Use LRC timestamps for exact timing.</div>
+<button id="applyWords">Apply lyrics</button> <button id="saveList">Save songs.json</button>
+<div class="hint">Save the playlist beside your MP3s in the music folder. The playlist contains filenames and lyrics only.</div>
+</details>
+<a id="spotify" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Open Spotify ↗</a>
+<div>Choose music in Spotify, then return to the garden.</div>
+</dialog>
+<svg id="aim" width="21" height="21" viewBox="0 0 21 21" aria-hidden="true">
+<path d="M1 10.5h19M10.5 1v19" stroke="#25162b" stroke-width="4" opacity=".65"/>
+<path d="M1 10.5h19M10.5 1v19" stroke="white" stroke-width="2"/>
+</svg>
+<nav><button id="walk">Shall we take a walk?</button><button id="movie">Replay film</button></nav>
+<aside><button id="together">♡ Invite</button><button id="wide" title="Landscape fullscreen" aria-label="Landscape fullscreen">⛶</button><button id="mode" hidden>Skip</button><button id="pause" hidden>Pause</button><button id="music">♫ Music</button></aside>
+<div id="inventory" role="group" aria-label="Inventory">
+<button id="flowerSlot" aria-label="Empty flower slot" aria-pressed="true"><canvas id="flowerIcon" width="144" height="144"></canvas><span>1</span></button>
+<button id="lampSlot" aria-label="Lantern" aria-pressed="false" title="Lantern · 2"><canvas id="lampIcon" width="144" height="144"></canvas><span>2</span></button>
+</div>
+<button id="jump">Jump</button><div id="stick"><i></i></div><output></output>
+<script src="hands.js?v=24"></script>
+<script src="scenery.js?v=24"></script>
+<script src="meadow.js?v=24"></script>
+<script src="wildlife.js?v=24"></script>
+<script type="application/json" id="defaultSongs">[
+  {
+    "title": "Sunlit Petals",
+    "file": "sunlit.mp3",
+    "lyrics": [
+      [0, "I found a little patch of sun"],
+      [5, "Caught in the petals of a rose"],
+      [10, "I held it out for you to keep"],
+      [15, "You laughed and let it go"],
+      [20, "Now every flower down this hill"],
+      [25, "Is wearing just a little light"],
+      [30, "And we have all this golden hour"],
+      [34, "To walk before the night"]
+    ]
+  },
+  {
+    "title": "Moonrise",
+    "file": "moonrise.mp3",
+    "lyrics": [
+      [0, "The moon came up behind your hand"],
+      [6, "A silver seed between two fingers"],
+      [12, "You planted it among the stars"],
+      [18, "And still its little halo lingers"],
+      [24, "Let the lantern flicker low"],
+      [30, "Let the last blue wings take flight"],
+      [36, "Take the long way home with me"],
+      [41, "Through the garden of the night"]
+    ]
+  }
+]
+</script>
+<script src="music.js?v=24"></script>
+<script src="garden.js?v=24"></script>
+<script src="together.js?v=24"></script>
+</body></html>
