@@ -1,4 +1,30 @@
-Everbloom • Lantern Valley
+Everbloom • Celestial Garden
+
+New in this version
+• Tap the fireworks icon or press F for a random 23-second show. In a
+  shared room, the host shuffles all 60 titles for both players. Let the
+  current show finish before starting another. In Sky, choose a title
+  to preview its colors and shell designs, then tap Play show to replay it.
+• Under Sky speed, try Slow drift for an eight-minute day, Natural for two
+  minutes or Time-lapse for 20 seconds. Hold light keeps the time of day
+  steady while leaves and stars move. Fixed weather and bench presets
+  override this control. In multiplayer the host controls the daylight.
+• Watch the sun and moon follow separate paths as the star field turns.
+  WebGL 2 adds lunar phases, fluttering leaves, falling petals and wind
+  moving through the branches. The lighter Canvas view sways whole clusters.
+• Fireworks rise from a fixed site ahead of the player who starts the show.
+  Face an open stretch of the valley before launching. If you turn away,
+  follow the Fireworks arrow back. The other player sees the same launch site.
+  On WebGL 2, trees, hills and flowers can pass in front of the sparks.
+  Canvas fallback uses a lighter set of projected trails.
+• The preview compresses a sunset and shows the finale of Two become one
+  with music from Moonrise. It was rendered offline from the game shaders.
+• Walk in first person to see the wrist and hand follow your steps.
+  Switch to Chase camera for the knees, footfalls, arms and moving scarf.
+  Push the stick out or hold Shift to run.
+• Look for pendant lights, swaying willow branches and flowering trees
+  around the trails. At night the stars sit in a band of colored dust.
+
 
 Extract the entire ZIP before opening index.html. For a phone or a shared
 garden, publish the extracted files together on an HTTPS site. GitHub Pages
@@ -14,8 +40,7 @@ the menu and Esc releases the mouse.
 • Choose Chase camera (C) for a full-body view. C while seated switches
   bench views. Choose Dance (J) or Twirl (X) while standing. Your partner
   can join the same choreography. These actions briefly show your avatar.
-• Sky offers 36 named fireworks displays. Pick a title and tap Play show,
-  choose Surprise me, or use the burst icon (F) to cycle through them.
+• Sky offers 60 named fireworks displays. Tap Shuffle for a random pick.
   Each show runs for 23 seconds. The sky dims and
   returns to your previous daylight setting. A late guest joins in progress.
 • Choose Butterflies (U). Tap or click three before they fly away for

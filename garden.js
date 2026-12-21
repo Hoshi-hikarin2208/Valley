@@ -7,6 +7,8 @@ let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let scriptLayer, width, height, targets=[], reveal=14600;
 const phone=matchMedia('(any-pointer:coarse)').matches||innerWidth<700;
 let lightMode=phone,savePower=false,chase=false,landAt=-5;
+const airState=new Float32Array([0,1,0,0]);
+let solarClock=0;
 const field=$('#field'),render=meadow(field);
 const rand=Math.random, sin=Math.sin, cos=Math.cos;
 const flies=Array.from({length:410},()=>[rand(),rand(),rand()*7,rand()*1.7+.5]);
@@ -116,6 +118,7 @@ function drawHearts(t){
   }
   ctx.globalCompositeOperation='lighter';
 }
+let runMix=0,travelX=0,travelZ=1;
 let mode='menu',px=0,pz=0,stride=0,pace=0;
 let altitude=0,velocity=0;
 function jump(){
@@ -180,8 +183,8 @@ function start(next){
  altitude=velocity=0;
  if(next!=='walking'){unlockMouse();if(typeof orbiting!=='undefined'&&orbiting)orbit(false);if(typeof leavePose==='function')leavePose()}
  swingStart=pluckStart=-1;
- wishStart=-100;mode=next;elapsed=clock=look=pitch=yaw=tilt=px=pz=stride=pace=0;
- paused=ended=false;clearInput();
+ wishStart=-100;mode=next;solarClock=elapsed=clock=look=pitch=yaw=tilt=px=pz=stride=pace=0;
+ runMix=travelX=0;travelZ=1;paused=ended=false;clearInput();
  document.body.className=mode;
  $('#mode').hidden=$('#pause').hidden=false;
  $('#mode').textContent=mode==='walking'?'Film':'Skip';
@@ -462,7 +465,11 @@ function draw(stamp){
   intro.style.opacity=mode==='menu'?1:film?1-smooth((elapsed-3.4)/1.7):0;
   // Free walking cycles through golden hour and moonlight every two minutes.
   const preset=$('#dayChoice').value;
-  const localPhase=walking?(sitting&&preset!=='auto'?Number(preset):((elapsed/120+phaseOffset)%1+1)%1):0;
+  const speedControl=$('#skyRate'),rate=Number(speedControl.value);
+  const linked=walking&&following()&&pair.target;
+  speedControl.disabled=!!linked||(sitting&&preset!=='auto')||['gold','rays','drizzle','maple','lilac','aurora','meteor','stars','lantern','frost'].includes(climate.mode);
+  solarClock+=dt*(Number.isFinite(rate)?rate:1);
+  const localPhase=walking?(sitting&&preset!=='auto'?Number(preset):((solarClock/120+phaseOffset)%1+1)%1):0;
   let phase=updatePair(dt,localPhase);
   updateClimate(dt,walking);
   if(walking&&['aurora','meteor','stars','lantern','frost'].includes(climate.mode))phase=.5;
@@ -488,16 +495,25 @@ function draw(stamp){
     const travel=duo.kind&&!duo.leader?0:dt*speed/Math.max(1,len);
     const tx=px+(a*cos(yaw)+b*sin(yaw))*travel,tz=pz+(b*cos(yaw)-a*sin(yaw))*travel;
     const open=(x,z)=>!trunks.some(([X,Z,H])=>(x-X)**2+(z-Z)**2<(.19+.056*H)**2)&&!(Math.abs(x)<1.18&&Math.abs(z-6)<.49);
+    const x0=px,z0=pz;
     if(open(tx,pz))px=tx;
     if(open(px,tz))pz=tz;
+    const moved=Math.hypot(px-x0,pz-z0),speedNow=dt?moved/dt:0;
+    if(dt>0){
+     runMix+=(smooth((speedNow-1.64)/1.8)-runMix)*(1-Math.exp(-dt*7));
+     if(moved>.0001){
+      travelX+=(((px-x0)*cos(yaw)-(pz-z0)*sin(yaw))/moved-travelX)*step;
+      travelZ+=(((px-x0)*sin(yaw)+(pz-z0)*cos(yaw))/moved-travelZ)*step;
+     }
+    }
     if(velocity||altitude){
      altitude+=velocity*dt-6*dt*dt;
      velocity-=12*dt;
      if(altitude<=0){altitude=velocity=0;landAt=clock}
-    }else stride+=travel*len*3.32;
-    pace+=((reduced||altitude?0:Math.min(1,len))-pace)*step;
+    }else stride+=moved*(5.55-1.99*runMix);
+    pace+=((reduced||altitude?0:Math.min(1,speedNow/1.47))-pace)*step;
     path.side=px-.54*sin(.48*pz);path.z=pz;path.yaw=yaw;
-    path.height=1.29+altitude-(reduced?0:.065*sin(Math.PI*smooth((clock-landAt)/.27)))+.028*pace*sin(stride*2);
+    path.height=1.29+altitude-(reduced?0:.065*sin(Math.PI*smooth((clock-landAt)/.27)))+(.021+.017*runMix)*pace*cos(stride*2-.35);
     path.bank=.008*pace*sin(stride);
     path.horizon=.375+tilt+.102*Math.max(0,Math.min(1,ground(px+3*sin(yaw),pz+3*cos(yaw))-ground(px,pz)));
   }
@@ -512,10 +528,34 @@ function draw(stamp){
    seatUI();
    if(orbiting)framePortrait(path);
   }
+  viewBearing=path.yaw;
+  const watching=walking&&activeMoment('show');
+  if(watching){
+   // Tilt up gently for the performance, preserving the player's free look.
+   const showTime=ageOf('show');
+   if(showLift===null)showLift=Math.max(0,Math.min(.41,.657-path.horizon));
+   if(!reduced)path.horizon+=showLift*smooth(showTime/1.45)*smooth((23-showTime)/1.6);
+   if(showSite&&!quiet&&!overhead){
+    const diff=Math.atan2(showSite[0]-px,showSite[2]-pz)-path.yaw;
+    const turnBack=Math.atan2(sin(diff),cos(diff));
+    const arrow=$('#skyDirection');
+    arrow.hidden=Math.abs(turnBack)<Math.atan(.52*width/height);
+    const label=turnBack<0?'←  Fireworks':'Fireworks  →';
+    if(!arrow.hidden&&arrow.textContent!==label)arrow.textContent=label;
+   }else $('#skyDirection').hidden=true;
+  }
+  if(!watching)$('#skyDirection').hidden=true;
+  fireworkFrame(watching?ageOf('show'):-1);
   const view=bodyView()?'body':film?'film':overhead?'air':third?'third':sitting?'seat':'walk';
   const cx=path.side+.54*sin(.48*path.z);
   const verse=overhead?null:placeVerse(cx,ground(cx,path.z)+path.height,path.z,path.yaw,path.horizon,width/height,view,$('#placement').value||'sky');
   const birds=skyPass(path,reduced?clock*.45:clock,night);
+  const skyClock=linked&&Number.isFinite(linked.worldTime)?linked.worldTime+Math.min(.25,(performance.now()-linked.received)/1000):clock;
+  airState[0]=reduced?0:skyClock;
+  airState[1]=reduced?0:1;
+  airState[2]=.47+airState[0]*.013;
+  if(film)phase=.5*smooth((elapsed-4)/11);
+  airState[3]=phase;
   render(clock,path.z,path.height,path.horizon,path.yaw,dusk,night,path.side,path.bank,walking||(film&&"film"),slot===2&&walking&&!sitting,overhead||third||orbiting,phase,birds,verse);
   bloom.style.opacity=.08+.055*dusk+.14*night;
   if(!savePower)soft.drawImage(field,0,0,bloom.width,bloom.height);else bloom.style.opacity=0;
@@ -805,7 +845,7 @@ $('#aerial').onclick=toggleAerial;
 $('#third').onclick=()=>{if(sitting&&!paused){third=!third;overhead=false;look=pitch=0;seatUI()}};
 $('#dayChoice').onchange=e=>{
  e.target.blur?.();
- phaseOffset=e.target.value==='auto'?0:Number(e.target.value)-elapsed/120;
+ phaseOffset=e.target.value==='auto'?0:Number(e.target.value)-solarClock/120;
  if(e.target.value!=='auto')phaseOffset=((phaseOffset%1)+1)%1;
 };
 $('#movie').onclick=()=>start('film');

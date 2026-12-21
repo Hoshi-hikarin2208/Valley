@@ -53,7 +53,10 @@ function valleyLight(path,time){
   mist.addColorStop(.7,'#ffbbd400');c.globalAlpha=1;c.fillStyle=mist;c.fillRect(0,0,w,h);
  }
  if(m==='rays'||($('#cinema').checked&&!savePower&&night<.15&&climate.fx[0]<.4)){
-  const x=w*.5-h*(.22+.89*Math.atan2(sin(path.yaw),cos(path.yaw))),y=h*(path.horizon-.22);
+  const a=airState[3]*2*Math.PI;
+  const heading=(-Math.min(.31,w/h*.245)*sin(a)+.026*sin(.072*airState[0]))/.89-path.yaw;
+  const x=cos(heading)>0?w*.5+.89*h*Math.tan(heading):-2*h;
+  const y=h*(path.horizon-.141-.163*cos(a)-.014*sin(.087*airState[0]));
   const alpha=m==='rays'?.21:.075;
   c.globalCompositeOperation='lighter';
   if(x>-h&&x<w+h){

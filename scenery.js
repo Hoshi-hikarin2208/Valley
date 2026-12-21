@@ -19,18 +19,34 @@ function crownAtlas(){
  }
  function blossom(x,y,size,light){
   c.save();c.translate(x,y);c.rotate(tau*r());c.scale(size,size*(.5+.5*r()));
-  const shade=r(),pink=[255,86+121*shade,141+87*shade];
+  const shade=r(),pink=[255,105+122*shade,157+78*shade];
   for(let i=0;i<5;i++){
    c.rotate(tau/5);c.fillStyle='rgb('+pink.map(n=>Math.round(n*light*(.94+r()*.12))).join(',')+')';
    c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-.85,-.59,-.4,-1.29,0,-.91);
    c.bezierCurveTo(.44,-1.23,.77,-.61,0,0);c.fill();
    stroke(0,0,0,-.42,.093,'#cc396aaa');
   }
+  for(let l=0;l<7;l++){
+   const a=l*.898;stroke(0,0,.32*Math.cos(a),.32*Math.sin(a),.035,'#ffe499');
+  }
   c.fillStyle='#ffe6a5';c.beginPath();c.arc(0,0,.138,0,tau);c.fill();c.restore();
  }
  for(let tile=0;tile<4;tile++){
   c.save();c.translate((tile%2)*512,Math.floor(tile/2)*512);
   c.beginPath();c.rect(3,3,506,506);c.clip();
+  if(tile===3){
+   // Willow sprays taper to fine, individual leaves at the tips.
+   for(let n=0;n<17;n++){
+    const x=35+n*27,end=240+r()*245,phase=r()*6.28;
+    let X=256,Y=8;
+    for(let i=1;i<=22;i++){
+     const f=i/22,u=256+(x-256)*Math.sin(f*1.56)+9*Math.sin(7*f+phase),v=8+f*end;
+     stroke(X,Y,u,v,2.6-f*2,'#777236');X=u;Y=v;
+     leaf(u,v,1.57+(i%2?1:-1)*(.72-.37*f),27+18*r(),.87+.41*f);
+    }
+   }
+   c.restore();continue;
+  }
   const pink=tile%2===0;
   for(let j=0;j<24;j++){
    const a=j*2.4,d=65+135*r(),x=256+Math.cos(a)*d,y=251+Math.sin(a)*d*.89;
@@ -123,6 +139,10 @@ function scenery(avatar,pose=null,rose=false){
   const shine=hair.map(v=>v*1.38),cream=[1,.945,.79],gold=[1,.69,.2];
   const standing=pose&&!pose.sit,step=standing?Math.sin(pose.stride)*pose.pace:0;
   const motion=standing?poseMotion():null;
+  const speed=standing&&!reduced?pose.pace:0,run=speed*(pose?.runMix||0);
+  const weight=standing?Math.cos(pose.stride)*speed:0;
+  const sink=.05*speed+.034*step*step-.046*run*weight*weight;
+  const counter=standing?.13*step*(pose.travelZ??1):0;
   if(standing&&(pose.carry||pose.passenger||pose.hand))Object.assign(motion,{groove:0,beat:0,sway:0,turn:0,spread:0});
   function rotatePart(from,to,u,v,x,y,angle){
    const c=Math.cos(angle),s=Math.sin(angle);
@@ -132,7 +152,7 @@ function scenery(avatar,pose=null,rose=false){
    }
   }
   const piece=(x,y,z,w,h,d,col,leg=false)=>{
-   box(x,y+(standing&&!leg?.25+.025*step*step:0),z,w,h,d,col,3);
+   box(x,y+(standing&&!leg?.25-sink:0),z,w,h,d,col,3);
   };
   piece(0,.52,0,.47,.58,.31,coat);
   piece(0,.55,0,.48,.036,.325,cuff);
@@ -148,8 +168,13 @@ function scenery(avatar,pose=null,rose=false){
   piece(0,1.044,0,.522,.043,.374,cuff);
   piece(.15,.765,.182,.098,.259,.043,scarf);
   piece(.15,.784,.184,.1,.027,.045,cuff);
+  const scarfStart=data.length;
   piece(-.135,.76,-.185,.122,.25,.042,scarf);
   piece(-.135,.797,-.186,.123,.023,.047,cuff);
+  if(standing){
+   rotatePart(scarfStart,data.length,1,2,1.25,-.19,.15+.49*speed+.22*run+.11*step+.13*motion.breathing);
+   rotatePart(scarfStart,data.length,0,1,-.135,1.25,-.22*weight);
+  }
   stitch(.061,.68,-.164,.033,cuff);
   const eyes=[];
   const headStart=data.length;
@@ -207,15 +232,26 @@ function scenery(avatar,pose=null,rose=false){
      continue;
     }
     const jump=reduced?0:Math.min(1,pose.jump*2);
-    const kick=s*step+.44*s*motion.sway+jump*s*.53;
-    const bend=.48*Math.max(0,-s*Math.cos(pose.stride))*pose.pace+.64*jump+.18*motion.groove;
+    // Solve the hip and knee against a planted heel, then lift the trailing toe.
+    const swing=Math.max(0,s*weight),rise=swing*swing*(.115+.12*run);
+    const advance=s*step*(.241+.093*run),strideZ=advance*(pose.travelZ??1)+s*(.17*motion.sway+.16*jump);
+    const strideX=advance*(pose.travelX||0);
+    const radius=Math.hypot(strideZ,strideX);
+    const down=.65-sink-rise-jump*(s===1?.24:.11)-.06*motion.groove;
+    const bend=Math.acos(Math.max(-1,Math.min(1,(down*down+radius*radius-.36**2-.29**2)/(.72*.29))));
+    const hip=-Math.atan2(strideZ,down)-Math.atan2(.29*Math.sin(bend),.36+.29*Math.cos(bend));
+    const toe=-.32*swing+.13*s*step;
     const thigh=data.length;
     piece(s*.106,.385,0,.19,.406,.21,jeans,true);
     const shin=data.length;
     piece(s*.106,.12,0,.18,.32,.18,jeans,true);
+    const ankle=data.length;
     piece(s*.106,.02,.034,.2,.13,.28,boot,true);
+    rotatePart(ankle,data.length,1,2,.12,0,toe-hip-bend);
     rotatePart(shin,data.length,1,2,.41,0,bend);
-    rotatePart(thigh,data.length,1,2,.77,0,-.49*kick-.38*bend);
+    rotatePart(thigh,data.length,1,2,.77,0,hip);
+    rotatePart(thigh,data.length,0,1,s*.106,.77,Math.atan2(strideX,Math.hypot(strideZ,down)));
+    for(let n=thigh;n<data.length;n+=7)data[n+1]-=sink;
     if(pose.hand===s){
      piece(s*.3,.75,.01,.14,.32,.18,coat);
      piece(s*.34,.59,.07,.15,.22,.18,coat);
@@ -237,7 +273,13 @@ function scenery(avatar,pose=null,rose=false){
     const elbow=data.length;
     piece(s*.296,.62,0,.145,.2,.19,coat);
     piece(s*.296,.574,0,.155,.08,.2,cuff);
+    const wrist=data.length;
     piece(s*.296,.465,.015,.14,.13,.165,skin);
+    piece(s*.237,.492,.077,.061,.072,.086,skin);
+    for(let finger=0;finger<4;finger++){
+     const curl=.014*Math.sin(pose.stride+.3*finger)*speed;
+     piece(s*.298,.446+curl,-.05+finger*.041,.126,.056,.037,skin);
+    }
     if(s===1&&pose.lantern){
      piece(.296,.374,.05,.03,.15,.03,hair);
      piece(.296,.35,.05,.2,.04,.2,hair);
@@ -252,10 +294,14 @@ function scenery(avatar,pose=null,rose=false){
      }
      piece(.335,.803,.113,.081,.082,.061,[1,.73,.13]);
     }
-    rotatePart(elbow,data.length,1,2,1.05,0,-.14-.31*pose.pace-.69*wave-.46*motion.groove);
-    rotatePart(arm,data.length,1,2,1.26,0,.51*s*step-1.24*reach-.45*wave-.3*jump);
+    const pump=s*(.55*step-.08*weight)*(pose.travelZ??1);
+    const flex=.14+.23*speed+.51*run+.15*Math.max(0,-pump)+.69*wave+.46*motion.groove;
+    const shoulder=pump*(1+.24*run)+.34*flex-1.24*reach-.45*wave-.3*jump;
+    rotatePart(wrist,data.length,1,2,.84-sink,0,s===1&&pose.lantern?flex-shoulder+.12*weight:.14*s*weight);
+    rotatePart(elbow,data.length,1,2,1.05-sink,0,-flex);
+    rotatePart(arm,data.length,1,2,1.26-sink,0,shoulder);
     const lift=1.47*motion.spread+.96*motion.groove+.36*s*motion.sway+.81*jump;
-    rotatePart(arm,data.length,0,1,s*.296,1.26,s*(lift+wave*(2.03+.25*Math.sin(clock*12))));
+    rotatePart(arm,data.length,0,1,s*.296,1.26,s*(.05*speed+lift+wave*(2.03+.25*Math.sin(clock*12))));
    }else{
     piece(s*.105,.5,.19,.19,.16,.59,jeans);
     piece(s*.105,.15,.41,.18,.38,.17,jeans);
@@ -284,8 +330,10 @@ function scenery(avatar,pose=null,rose=false){
    }
   }
   if(standing){
-   rotatePart(0,headEnd,0,1,0,.8,.115*motion.sway+.03*step);
-   rotatePart(0,headEnd,1,2,.8,0,.1*pose.pace+.065*(pose.reach||0));
+   rotatePart(0,headEnd,0,2,0,0,counter);
+   rotatePart(headStart,headEnd,0,2,0,0,-.74*counter);
+   rotatePart(0,headEnd,0,1,0,.8,.115*motion.sway+.041*weight);
+   rotatePart(0,headEnd,1,2,.8,0,.055*speed+.104*run+.065*(pose.reach||0));
    rotatePart(headStart,headEnd,0,2,0,0,.21*motion.sway+.052*motion.breathing);
    for(let i=0;i<headEnd;i+=7)data[i+1]+=.01*motion.breathing+.035*motion.beat;
   }
@@ -416,10 +464,19 @@ function scenery(avatar,pose=null,rose=false){
    quad(vertex(A,r,k),vertex(A,r,k+1),vertex(B,R,k+1),vertex(B,R,k),[.35*g,.213*g,.173*g],4);
   }
  }
- function spray(x,y,z,w,angle,tilt,tile,lum){
+ // Leaf roots are fixed. The shader opens each pair of triangles around its stem.
+ let leafIndex=0;
+ function frond(X,Y,Z,pink,pendant=false){
+  const seed=(++leafIndex*.618033989)%1;
+  const drop=leafIndex%11===0;
+  const mat=drop?(pink?12:11):pink?10:pendant?13:9;
+  const v=(u,t)=>point([X,Y,Z],[u,t,seed],mat);
+  v(-1,0);v(1,0);v(1,1);v(-1,0);v(1,1);v(-1,1);
+ }
+ function spray(x,y,z,w,angle,tilt,tile,lum,length=1){
   const C=Math.cos(angle),S=Math.sin(angle),t=Math.cos(tilt),s=Math.sin(tilt);
   function v(i,j){
-   const a=w*(i-.5),b=w*(.5-j);
+   const a=w*(i-.5),b=w*(.5-j)*length;
    point([x+C*a-S*b*s,y+b*t,z+S*a+C*b*s],[i,j,lum],5+tile);
   }
   v(0,0);v(1,0);v(1,1);v(0,0);v(1,1);v(0,1);
@@ -432,9 +489,19 @@ function scenery(avatar,pose=null,rose=false){
    limb(curve(.079),[X,ground(X,Z)-.09,Z],stem*.79,.035,6);
   }
   for(let j=0;j<8;j++)limb(curve(j*.1-.036),curve(j*.1+.064),stem*(1.23-.14*j),stem*(1.09-.14*j),10);
+  // Warm pendants hang from short cords beneath the blossom canopy.
+  for(let j=0;j<5;j++){
+   const u=a+j*2.4,dist=W*(.45+.32*rand()),top=y+H*(.65+.09*rand());
+   const X=x+dist*Math.cos(u),Z=z+dist*Math.sin(u),Y=top-.27-H*(.04+.1*rand());
+   limb(curve(.48),[X,top,Z],stem*.34,.024,5);
+   branch([X,top,Z],[X,Y,Z],.008,.008,bronze);
+   taper(X,Y-.1,Z,.1,.067,.045,gold,6,2);taper(X,Y-.162,Z,.062,.031,.067,gold,6,2);
+   taper(X,Y-.188,Z,.027,.036,.043,bronze,6);
+   fairyLights.push(X,Y-.09,Z,.51);
+  }
   const count=H>6?15:13;
   for(let j=0;j<count;j++){
-   const f=j/(count-1),dir=a+j*2.39996+.32*rand(),radius=W*Math.sqrt(1-f)*(.63+.29*rand());
+   const f=j/(count-1),dir=a+j*2.39996+.32*rand(),radius=W*Math.sqrt(1-f)*(.68+.33*rand())*(1+.106*Math.sin(dir*3+a));
    const base=curve(.264+.37*f),Y=y+H*((pink?.63:.56)+(.32*f)+.09*rand());
    const at=(d,h,b)=>[x+d*Math.cos(b),h,z+d*Math.sin(b)];
    const knee=at(radius*.43,base[1]+(Y-base[1])*.39,dir-.24);
@@ -447,12 +514,30 @@ function scenery(avatar,pose=null,rose=false){
     const root=Math.abs(k)===2?knee:fork;
     limb(root,tip,stem*.155,.014,4);
     const size=W*(.31+.2*rand());
+    // Small branchlets point downhill. Anchor leaves along the wood, in opposing pairs.
+    if(k%2===0){
+     const count=phone?4:7;
+     const end=[tip[0]+.41*Math.cos(angle),Y-.26-.12*Math.sin(j),tip[2]+.41*Math.sin(angle)];
+     limb(tip,end,.019,.005,3);
+     for(let m=0;m<count;m++){
+      const v=m/count;
+      const X=tip[0]+v*(end[0]-tip[0]),Z=tip[2]+v*(end[2]-tip[2]),h=tip[1]+v*(end[1]-tip[1]);
+      frond(X,h,Z,pink&&m%3!==0);frond(X,h,Z,pink&&m%2===0);
+     }
+    }
+    if(j%2===0&&Math.abs(k)===2){
+     for(let n=0;n<3;n++){
+      const f=n/3,drop=H*(.096+.054*Math.cos(angle*7));
+      const X=tip[0]+.16*Math.cos(angle+n),Z=tip[2]+.16*Math.sin(angle+n);
+      spray(X,Y-drop*(.54+f),Z,size*(.54-.31*f),angle+n*.83,.08,pink?2:3,.95-.17*f,1.82);
+     }
+    }
     for(let l=0;l<(phone?4:7);l++){
      const t=l*2.4+dir,d=size*Math.sqrt(rand())*.67,h=(rand()-.44)*size*.88;
      const X=tip[0]+Math.cos(t)*d,Z=tip[2]+Math.sin(t)*d;
      const lum=.44+.42*f+.47*h/size+.24*rand()-.24*(X-x)/W;
      spray(X,tip[1]+h,Z,size*(.67+.48*rand()),t+rand(),(rand()-.5)*2.93,
-      (pink?0:1)+(rand()<.48?2:0),lum);
+      (pink?0:1)+(pink&&rand()<.48?2:0),lum);
     }
    }
   }
@@ -467,7 +552,7 @@ function scenery(avatar,pose=null,rose=false){
    const t=k*2.4,r=h*.32*Math.sqrt(k/8),X=x+r*Math.sin(t),Y=y+h*(.92-.041*k),Z=z+r*Math.cos(t);
    limb([x,y+h*.36,z],[X,Y,Z],.082,.025,4);
    for(let m=0;m<9;m++)spray(X+(rand()-.5)*h*.32,Y+(rand()-.5)*h*.27,Z+(rand()-.5)*h*.32,
-     h*(.26+rand()*.24),m*2.4,rand()*2.7-1.35,(pink?0:1)+(m%2)*2,.83-.055*k+.15*rand());
+     h*(.26+rand()*.24),m*2.4,rand()*2.7-1.35,(pink?2:1),.83-.055*k+.15*rand());
   }
  }
  for(const [x,z,H,kind] of groves){
@@ -475,7 +560,15 @@ function scenery(avatar,pose=null,rose=false){
   limb([x,y-.25,z],[x,y+.82*H,z],.18,.046,6);
   if(kind===0){
    // Tiers of blue-green evergreen branches.
-   for(let j=0;j<5;j++)taper(x,y+H*(.23+j*.135),z,H*.35,w*(1.19-.175*j),.02,[.07+.02*j,.255+.035*j,.205+.021*j],8);
+   for(let j=0;j<6;j++){
+    const height=y+H*(.26+j*.121),R=w*(1.15-.154*j);
+    taper(x,height,z,H*.28,R*.67,.01,[.06+.02*j,.22+.036*j,.174+.02*j],9);
+    for(let m=0;m<9;m++){
+     const angle=2.39996*m+j*.73,reach=R*(.65+.34*rand());
+     spray(x+Math.cos(angle)*reach*.64,height+.024*H,z+Math.sin(angle)*reach*.64,
+       R*.87,angle+1.57,.93,1,.48+.077*j);
+    }
+   }
   }else if(kind===1){
    // Narrow, tall cypresses.
    taper(x,y+.19*H,z,.4*H,w*.35,w*.58,[.145,.38,.195],8);
@@ -487,9 +580,17 @@ function scenery(avatar,pose=null,rose=false){
    for(let m=0;m<10;m++){
     const a=m*2.4,r=w*(1.1+.41*Math.sin(m)),X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r,Y=y+H*(.75+.08*Math.cos(m*3));
     limb([x,y+H*.43,z],[X,Y,Z],.089,.03,4);
+    if(willow)for(let strand=0;strand<3;strand++){
+     const d=.68+.22*Math.sin(m*8+strand);
+     const X1=X+.29*Math.sin(a+strand*2),Z1=Z+.28*Math.cos(a+strand*2);
+     const h=Y-d*w*2.17;
+     limb([X,Y,Z],[X1,h,Z1],.026,.007,3);
+     const n=phone?5:9;
+     for(let leaf=0;leaf<n;leaf++)frond(X+(X1-X)*leaf/n,Y+(h-Y)*leaf/n,Z+(Z1-Z)*leaf/n,false,true);
+    }
     for(let k=0;k<4;k++){
      const dy=willow?-.104*H*k:.12*H*Math.sin(k*2+m);
-     spray(X+.16*Math.sin(k*7),Y+dy,Z+.21*Math.sin(m*k),w*(willow?1.14:1.67),a+k*1.44,willow?.17:k*.5,Number(willow)+2*(m%2),.91+.14*Math.cos(m)-.055*k);
+     spray(X+.16*Math.sin(k*7),Y+dy,Z+.21*Math.sin(m*k),w*(willow?1.11:1.67),a+k*1.44,willow?.17:k*.5,willow?(k===0?1:3):2*(m%2),.91+.14*Math.cos(m)-.055*k,willow?1.66:1);
     }
    }
   }
@@ -502,7 +603,7 @@ function closeToSeat(){return Math.hypot(px,pz-6)<2.5}
 function toggleSeat(){
  if(mode!=='walking'||paused||(!sitting&&!closeToSeat()))return;
  if(duo.kind)leavePose();
- if(sitting&&$('#dayChoice').value!=='auto')phaseOffset=Number($('#dayChoice').value)-elapsed/120;
+ if(sitting&&$('#dayChoice').value!=='auto')phaseOffset=Number($('#dayChoice').value)-solarClock/120;
  sitting=!sitting;third=overhead=false;clearInput();
  px=seatX();pz=sitting?6.17:4.94;
  look=yaw=tilt=pitch=altitude=velocity=pace=0;
@@ -599,7 +700,10 @@ function drawOverlook(c,w,h,x,y,z,yaw,horizon,night,guest,groundLayer){
  }
  for(const data of meshes){
   for(let i=0;i<data.length;i+=42){
-   const ps=[0,7,14,35].map(j=>project(data[i+j],data[i+j+1],data[i+j+2]));
+   const mat=data[i+6];
+   if(mat>=9)continue;
+   const breeze=mat>=5&&!reduced?(.075+.21*climate.fx[2])*Math.sin(1.61*clock-data[i]*.72-data[i+2]*.51):0;
+   const ps=[0,7,14,35].map(j=>project(data[i+j]+breeze*(.17+data[i+j+4]),data[i+j+1]+.22*breeze,data[i+j+2]));
    if(ps.some(p=>!p)||ps.every(p=>p[0]<0)||ps.every(p=>p[0]>w))continue;
    const material=data[i+6];
    if(material>=5){

@@ -14,7 +14,7 @@ function catchOne(id){
  if(!activeMoment('flutter')||!Number.isInteger(id)||id<0||id>=12||caught.has(id))return;
  caught.add(id);
  if(caught.size<=3)notice(caught.size===3?'Three wishes for the sky ♡':caught.size+' of 3 butterflies');
- if(caught.size===3&&!following())beginMoment('show');
+ if(caught.size===3&&!following())beginMoment('show',false,-1);
 }
 function tapButterfly(x,y){
  if(!activeMoment('flutter')||paused)return false;
@@ -40,6 +40,16 @@ function fireworkSound(i){
  gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(.23,now+.018);
  gain.gain.exponentialRampToValueAtTime(.001,now+.86);
  noise.connect(filter);filter.connect(gain);gain.connect(ac.destination);noise.start(now,i%4,.9);
+ // A second, softer reflection from the valley wall and a low pitched thump.
+ const echo=ac.createDelay(.4),wet=ac.createGain();
+ echo.delayTime.value=.176+.047*(i%4);wet.gain.value=.21;
+ gain.connect(echo);echo.connect(wet);wet.connect(ac.destination);
+ const bass=ac.createOscillator(),body=ac.createGain();
+ bass.frequency.setValueAtTime(124,now);bass.frequency.exponentialRampToValueAtTime(47+i%8,now+.115);
+ body.gain.setValueAtTime(.001,now);body.gain.exponentialRampToValueAtTime(.071,now+.012);
+ body.gain.exponentialRampToValueAtTime(.001,now+.58);
+ bass.connect(body);body.connect(ac.destination);bass.start(now);bass.stop(now+.62);
+ noise.onended=()=>{gain.disconnect();echo.disconnect();wet.disconnect()};
 }
 function resetFestival(){
  for(const key in since)since[key]=-50;
@@ -48,7 +58,7 @@ function resetFestival(){
 function ageOf(name){return clock-since[name]}
 function activeMoment(name){return ageOf(name)>=0&&ageOf(name)<lengths[name]}
 function momentState(){
- const result={showId:playingShow};
+ const result={showId:playingShow};if(activeMoment('show'))result.site=showSite;
  for(const key in since)if(activeMoment(key))result[key]=ageOf(key);
  if(activeMoment('flutter'))result.caught=[...caught];
  return result;
@@ -58,17 +68,19 @@ function syncMoments(state){
  for(const key in since){
   const n=state[key];
   if(!Number.isFinite(n)||n<0||n>=lengths[key])continue;
-  if(key==='show'&&validShow(state.showId)&&state.showId!==playingShow)chooseShow(state.showId);
+  if(key==='show'&&validShow(state.showId)&&(!activeMoment('show')||state.showId!==playingShow)){
+   chooseShow(state.showId);stageShow(state.site);
+  }
   if(!activeMoment(key))newMoment(key);
   if(!activeMoment(key)||Math.abs(ageOf(key)-n)>.35)since[key]=clock-n;
   if(key==='flutter'&&Array.isArray(state.caught))for(const id of state.caught.slice(0,12))catchOne(id);
  }
 }
-function beginMoment(key,fromGuest=false,id=sequence.selectedIndex){
+function beginMoment(key,fromGuest=false,id=sequence.selectedIndex,site=null){
  if(!Object.hasOwn(lengths,key)||mode!=='walking'||paused||activeMoment(key))return;
  if(sitting&&['dance','twirl'].includes(key)&&!fromGuest)return;
- if(following()&&!fromGuest){transmit({event:'moment',key,id});return}
- if(key==='show')chooseShow(id);
+ if(following()&&!fromGuest){transmit({event:'moment',key,id,site:key==='show'?siteForCamera():null});return}
+ if(key==='show'){chooseShow(id===-1?randomProgramme():id);stageShow(site)}
  newMoment(key);since[key]=clock;
  if(pair.host)sendState();
 }
@@ -101,11 +113,10 @@ for(const key in since)$('#'+key).onclick=()=>{if(menuPanel.open)menuPanel.close
 $('#view').onclick=()=>{if(menuPanel.open)menuPanel.close();chase=!chase;verseAnchor=null};
 $('#surprise').onclick=()=>{
  if(activeMoment('show')||paused)return;
- const id=sequence.selectedIndex;
- beginMoment('show',false,id);sequence.selectedIndex=(id+1)%programmes.length;
+ beginMoment('show',false,-1);
 };
 $('#floatNow').onclick=()=>beginMoment('lanterns');
-$('#randomShow').onclick=()=>{sequence.selectedIndex=(playingShow+1+Math.floor(Math.random()*35))%36;$('#show').click()};
+$('#randomShow').onclick=()=>{menuPanel.close();$('#surprise').click()};
 for(const tab of ['sky','pair','lens'])$('#'+tab+'Tab').onclick=()=>{
  for(const name of ['sky','pair','lens']){
   $('#'+name+'Page').hidden=name!==tab;$('#'+name+'Tab').setAttribute('aria-pressed',String(name===tab));
@@ -131,7 +142,7 @@ function poseMotion(){
  turn:2*Math.PI*turn,spread:sin(Math.PI*turn),breathing:reduced?0:sin(clock*2.45)};
 }
 function myPose(){
- return {x:px,z:pz,yaw:look,style:myLook(),stride,pace,jump:altitude,lantern:slot===2,
+ return {x:px,z:pz,yaw:look,style:myLook(),stride,pace,runMix,travelX,travelZ,jump:altitude,lantern:slot===2,
  bloom:slot===1&&held?held.color:null,wave:waveAmount(),reach:Math.sin(Math.PI*smooth((clock-pluckStart)/.68))};
 }
 function walkCamera(path){
@@ -160,7 +171,7 @@ function drawFestival(){
  $('#showTitle').style.opacity=activeMoment('show')?String(smooth(ageOf('show')/.5)*smooth((3.3-ageOf('show'))/.9)):'0';
  $('#floatNow').classList.toggle('active',activeMoment('lanterns'));
  $('#surprise').classList.toggle('active',activeMoment('show'));
- if(activeMoment('show'))fireworks(c,ageOf('show'),w,h);
+ 
  butterflies.length=0;
  if(activeMoment('flutter')){
   const t=ageOf('flutter');

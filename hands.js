@@ -7,7 +7,10 @@ function drawHands(c,w,h,stride,pace,time,night,flower,lantern=false){
  const curl=grabbing?(1-smooth((pick-.25)/.21))*reach:0;
  const pull=grabbing?Math.sin(Math.PI*smooth((pick-.44)/.56)):0;
  const punch=grabbing?0:Math.sin(Math.PI*Math.sqrt(phase))**2;
- const sway=Math.sin(stride)*pace,bob=Math.cos(stride*2)*pace;
+ const swing=pace*(reduced?0:1),run=runMix*swing;
+ const sway=Math.sin(stride-.22)*swing,bob=Math.cos(stride*2-.35)*swing;
+ const pump=Math.sin(stride-.44)*swing*(.72+.28*travelZ);
+ const lag=Math.cos(stride-.67)*swing,lateral=travelX*swing;
  const wave=waveAmount(),flutter=wave*Math.sin(ageOf('lanterns')*4);
  const swap=reduced?0:Math.sin(Math.PI*smooth((clock-swapStart)/.48));
  const breath=.012*Math.sin(time*2.2),float=.013*Math.sin(time*1.45);
@@ -16,11 +19,11 @@ function drawHands(c,w,h,stride,pace,time,night,flower,lantern=false){
  const release=reduced?0:Math.sin(Math.PI*smooth(ageOf('flutter')/1.5));
  const flex=(!flower&&!lantern)?Math.max(wave,release,.56*jumpLift):0;
  const size=Math.min(w*.94,h);
- const roll=-.48-.18*jumpLift+.26*release+.075*bob+.31*flutter+.13*swap+2*float+.14*sway-.38*punch-.32*reach+.12*pull;
- const yaw=-.31+.12*flutter+float+.103*sway-.32*punch-.35*reach;
- const lift=.52+.13*jumpLift+.23*release-.09*landing+.21*wave-.16*swap+.058*bob+breath+.1*punch+.026*reach+.12*pull;
+ const roll=-.48-.105*lag+.085*lateral-.18*jumpLift+.26*release+.075*bob+.31*flutter+.13*swap+2*float+.14*sway-.38*punch-.32*reach+.12*pull;
+ const yaw=-.31-.074*lag-.08*run+.12*flutter+float+.103*sway-.32*punch-.35*reach;
+ const lift=.52+.082*pump+.052*run+.13*jumpLift+.23*release-.09*landing+.21*wave-.16*swap+.058*bob+breath+.1*punch+.026*reach+.12*pull;
  const C=Math.cos,S=Math.sin;
- const origin=[.424-.082*release-.04*jumpLift-.125*wave+.038*flutter+float+.032*sway-.04*punch-.124*reach,.483-.11*release-.065*jumpLift+.048*landing-.135*wave+.085*swap+.023*bob+breath-.05*punch-.139*reach-.032*pull,.59+.09*punch+.19*reach+.029*sway];
+ const origin=[.424-.046*lag-.041*run+.024*lateral-.082*release-.04*jumpLift-.125*wave+.038*flutter+float+.032*sway-.04*punch-.124*reach,.483-.046*pump-.032*run-.11*release-.065*jumpLift+.048*landing-.135*wave+.085*swap+.023*bob+breath-.05*punch-.139*reach-.032*pull,.59+.067*pump+.09*punch+.19*reach+.029*sway];
  const axis=[S(yaw)*C(lift),-S(lift),C(yaw)*C(lift)];
  const right=[C(yaw),0,-S(yaw)],down=[S(yaw)*S(lift),C(lift),C(yaw)*S(lift)];
  const u=right.map((v,i)=>v*C(roll)+down[i]*S(roll));
@@ -82,20 +85,20 @@ function drawHands(c,w,h,stride,pace,time,night,flower,lantern=false){
  block(-5-flex,-2,18,-3,2,22+flex,skin);
  for(let i=0;i<4;i++){
   const x=-4+i*2,open=Math.min(1,flex+curl),spread=(i-1.5)*.32*open;
-  const bend=(1-open)*(.88+.1*S(time*3+i));
+  const bend=(1-open)*(.88+.1*S(time*3+i)+.2*swing*S(stride-.22*i)+.12*run);
   const tip=24.3+open*(4.6-.7*Math.abs(i-1))-(i===3?.6:0);
   block(x,-4.25,21.6,x+1.91,-1.5,23.35+open*2,skin);
   block(x+spread,-4.25+bend,22.9+open*2,x+1.86+spread,-.25+bend,tip,skin);
  }
  if(lantern){
   const grip=project(-2,-1,21);
-  c.save();c.translate(...grip);c.rotate(-.25*flutter+.08*sway+.025*S(time*2.1)-punch*.21);
+  c.save();c.translate(...grip);c.rotate(-.25*flutter+.16*lag+.04*sway+.025*S(time*2.1)-punch*.21);
   c.scale(.001,.001);drawLantern(c,time,sway,punch);c.restore();
  }
  if(flower&&(!grabbing||pick>.3)){
   const grip=project(-2,-1,21);
   c.save();c.translate(...grip);
-  c.rotate(-.24+.09*sway+.05*S(time*2)-punch*.3-.27*reach+.16*pull);
+  c.rotate(-.24+.12*lag+.09*sway+.05*S(time*2)-punch*.3-.27*reach+.16*pull);
   const lift=reduced?1:smooth((time-flower.at)/.32);
   c.scale(.54+.46*lift,.54+.46*lift);
   drawPickedFlower(c,flower,night,time,sway,punch);
