@@ -1,4 +1,67 @@
-Everbloom
+Everbloom • Lantern Valley
+
+Extract the entire ZIP before opening index.html. For a phone or a shared
+garden, publish the extracted files together on an HTTPS site. GitHub Pages
+instructions are at the end. Both players should use this same version.
+
+After the film, choose “Shall we take a walk?” Open the sliders at the top
+to find weather, graphics, camera and shared activities. On desktop, Q opens
+the menu and Esc releases the mouse.
+
+• Touch the left stick to walk. Drag beyond its ring to run. Swipe the field
+  to look, tap the arrow to jump, and tap a bloom to pick it. Try tapping
+  empty space for sparks. Hold the phone in portrait or landscape.
+• Choose Chase camera (C) for a full-body view. C while seated switches
+  bench views. Choose Dance (J) or Twirl (X) while standing. Your partner
+  can join the same choreography. These actions briefly show your avatar.
+• Sky offers 36 named fireworks displays. Pick a title and tap Play show,
+  choose Surprise me, or use the burst icon (F) to cycle through them.
+  Each show runs for 23 seconds. The sky dims and
+  returns to your previous daylight setting. A late guest joins in progress.
+• Choose Butterflies (U). Tap or click three before they fly away for
+  fireworks. The catches count together. On desktop, release the cursor
+  with Esc to click directly.
+• Music contains the weather and fireworks sound switch and the flash
+  setting. Reduced motion softens the show. Volume is personal.
+• Automatic graphics limits the pixel count and distant flowers on phones.
+  Battery saver further reduces resolution and skips the glow pass. High
+  detail increases resolution and nearby flower detail. The distant grid
+  stays smaller on phones in every mode.
+
+A garden for two
+
+In the garden menu, open Together. Both players must be walking. Choose
+Hold hands, Shoulder rest or Princess carry. Once your partner accepts,
+the inviter leads the walk or carries the other player. Shoulder rest
+places both of you at the bench. Tap End pose or press K to separate.
+Give a picked flower through the room menu for a shared heart effect.
+
+Tap the lantern icon to send a shared 34-second lantern flight into the sky.
+Lantern night keeps them drifting overhead. The bench still has its own wish.
+Under View, Cinematic orbit (Y) frames you and your partner and hides the
+controls. Tap the scene or press Esc to return. Cinematic light adds warm
+rays and a soft vignette. Camera choices only affect your own device.
+
+Automatic graphics adjusts the 3D resolution to recent frame times. High
+detail permits up to 2,073,600 scene pixels, subject to screen size and
+pixel density. Try Battery saver on a slower phone.
+Try Blossom breeze at sunset, then Meteor shower at the bench. Snowfall
+and Heart mist also work with the day cycle.
+
+Guests join an active walk automatically. The host controls the playlist,
+playback, daylight and weather. Both players see picked patches and lantern
+wishes. The guest can set volume, hide lyrics and adjust lyric placement.
+Tap the garden if the browser needs a gesture to start audio.
+
+The two new instrumental arrangements accompany the supplied verses.
+To share personal tracks, host a room and open Music. Enable Share imported
+audio and lyrics, then select your file. This sends a copy to your guest.
+Only share files you have permission to send. Imported tracks over 24 MB
+stay local. Playback catches up after transfer. Spotify stays independent.
+For larger tracks, publish the same playlist and audio on the game site.
+
+New flower designs include Sweetheart, Starlight, Silk fan, Butterfly pea,
+Coral fountain, Honey curl, Crystal crown and Moon sail.
 
 Extract the folder and open index.html. The film begins immediately. After the
 dedication, choose “Shall we take a walk?” or replay the film. Skip advances to
@@ -12,17 +75,18 @@ and fades away. Press L to cycle through sky, side and alternating placement.
 Music or M opens the player with volume, lyric timing and weather sound controls.
 Use Floating lyrics to turn words on or off.
 
-Press B to cycle through Clear, Rain, Fog, Wind, Thunderstorm and Aurora.
-Esc releases the mouse so you can also choose weather in the top left.
-Aurora holds the nighttime sky until you change the weather. The host chooses
+Press B to cycle through all 18 weather choices or use the garden menu.
+Aurora, Meteor shower, Starlight, Diamond frost and Lantern night hold
+nighttime. Sunshower, Golden pollen, Sunbeams, Autumn breeze and Lilac
+haze use their own light. Choose Clear to resume the day cycle. The host chooses
 weather for both players. Weather sounds are on by default. Switch them off locally in Music. To avoid
 lightning flashes, tick Disable lightning flashes in Music before using Storm.
 Reduced motion also disables lightning. H hides the interface and hands for
 a photo. Press H or tap the scene again to restore the controls.
 
-While walking, press G or click the pink Back to center flower to return to
+While walking, press G or choose Back to center in the garden menu to return to
 the starting path. Press Esc to release the mouse first if you want to click.
-WebGL 2 draws distant blooms out to 75 world units and rain at different
+WebGL 2 draws distant blooms out to 44 world units on phones or 75 on desktop and rain at different
 depths. The simpler canvas fallback has a shorter view distance.
 
 Follow the lanterns straight ahead to the bench. Press E or tap Sit on bench.
@@ -46,16 +110,16 @@ rotate your device.
 The two included tracks are Sunlit Petals and Moonrise. These instrumentals
 include original verses to demonstrate sky lyrics. Choose Play and close the
 panel to see them. Use Floating lyrics to switch them off.
-See music/README.txt for playlist setup and timing examples.
+See music/songs.json for playlist and lyric timing examples.
 Choose audio files
-from your device to add songs for this visit. These files stay on your device.
+from your device to add songs for this visit. These files stay local unless shared.
 Next advances through the playlist. Playback requires a user gesture.
 For a permanent custom song in your downloaded copy put music/song.mp3 in
 the folder before opening index.html. To play it first, turn off shuffle and list it first in music/songs.json.
 Open Spotify pauses the garden player and opens Spotify in another tab.
 Sign in and play there independently. No account is linked to Everbloom.
 
-The meadow contains 68 flower types in 208 color variations, including dahlia, iris, daffodil,
+The meadow contains 76 flower types in 240 color variations, including dahlia, iris, daffodil,
 coneflower and forget-me-not. The inventory and held items use the same
 3D models. The lantern casts warm light while equipped.
 
@@ -97,7 +161,7 @@ A garden for two • GitHub Pages
    > Meet at the bench. Try Moonlight as host and Aerial view together.
 5. Pick a bloom, then use T > Give flower. This transfers it to the other
    person's flower slot, replacing any previous flower. Both need to be
-   in the meadow. Your music, camera and picked patches stay local.
+   in the meadow. Your camera and volume stay local.
 
 A session has one host and one guest. Anyone with the invitation can take
 the open seat. Closing the host tab ends it. Only share with someone you

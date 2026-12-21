@@ -58,6 +58,16 @@ const orchard=[
  [-4.4,19.8,5.1,false],[4.5,21,4.6,true],[-12,25,6.4,true],[13,25,6.9,false],
  [-3.9,-10,5.8,true],[4.9,-11,6.7,false]
 ];
+// Open sightlines above the main path, groves on either side.
+const groves=[];
+for(let i=0;i<126;i++){
+ const t=i*2.399963,d=10+42*((i*71%127)/127);
+ const x=d*Math.sin(t),z=6+d*Math.cos(t);
+ if(Math.abs(x)<4||Math.abs(z-3.65-.16*Math.abs(x)-.41*Math.sin(.76*x))<1.6||
+    orchard.some(([a,b])=>Math.hypot(a-x,b-z)<3.2)||groves.some(([a,b])=>Math.hypot(a-x,b-z)<3.4))continue;
+ groves.push([x,z,3.8+2.5*(.5+.5*Math.sin(i*57)),i%4]);
+}
+const trunks=[...orchard,...groves];
 const lampPosts=[[-1.14,1.15],[1.46,2.49],[-5.8,4.45],[5.8,4.45],[-1.85,-3],[1.6,-6]];
 const mainPath=z=>.59*Math.sin(.58*z);
 function pathDistance(x,z){
@@ -68,7 +78,9 @@ function pathDistance(x,z){
 function ground(x,z){
  const r=x*x+(z-6)**2;
  const roll=.45*Math.sin(.32*x+.27*z)+.36*Math.cos(.39*z-.21*x)+.16*Math.cos(.83*x+.56*z);
- return .7-(1-Math.exp(-Math.max(0,r-3)/76))*(2.85+roll);
+ const hill=Math.min(1,Math.max(0,(r-90)/660));
+ const rise=hill*hill*(3-2*hill)*(2.55+1.33*Math.sin(x*.15+z*.088)+1.08*Math.cos(z*.196-x*.06)+.52*Math.sin(.24*x-.27*z));
+ return .7+rise-(1-Math.exp(-Math.max(0,r-3)/76))*(2.85+roll);
 }
 // Coat, hair, scarf and trim. The first two are the default pair.
 const fairyLights=[];
@@ -110,6 +122,15 @@ function scenery(avatar,pose=null,rose=false){
   const skin=[1,.713,.54],jeans=[.145,.173,.29],boot=[.25,.13,.135],eye=[.105,.049,.089];
   const shine=hair.map(v=>v*1.38),cream=[1,.945,.79],gold=[1,.69,.2];
   const standing=pose&&!pose.sit,step=standing?Math.sin(pose.stride)*pose.pace:0;
+  const motion=standing?poseMotion():null;
+  if(standing&&(pose.carry||pose.passenger||pose.hand))Object.assign(motion,{groove:0,beat:0,sway:0,turn:0,spread:0});
+  function rotatePart(from,to,u,v,x,y,angle){
+   const c=Math.cos(angle),s=Math.sin(angle);
+   for(let i=from;i<to;i+=7){
+    const a=data[i+u]-x,b=data[i+v]-y;
+    data[i+u]=x+a*c-b*s;data[i+v]=y+a*s+b*c;
+   }
+  }
   const piece=(x,y,z,w,h,d,col,leg=false)=>{
    box(x,y+(standing&&!leg?.25+.025*step*step:0),z,w,h,d,col,3);
   };
@@ -175,27 +196,66 @@ function scenery(avatar,pose=null,rose=false){
   const headEnd=data.length;
   for(const s of [-1,1]){
    if(standing){
-    piece(s*.106,.37,s*.095*step,.19,.4,.21,jeans,true);
-    piece(s*.106,.12+.08*Math.max(0,s*step),s*.19*step,.18,.32,.18,jeans,true);
-    piece(s*.106,.02+.08*Math.max(0,s*step),s*.19*step+.034,.2,.13,.28,boot,true);
-    const reach=s===1?(pose.reach||0):0,wrist=-s*.19*step+.32*reach;
-    piece(s*.296,.64,wrist*.45,.14,.43,.23,coat);
-    piece(s*.296,.575,wrist*.82,.15,.08,.2,cuff);
-    piece(s*.296,.47,wrist,.14,.12,.18,skin);
+    if(pose?.passenger){
+     // Bent knees and calves extend over the supporting forearm.
+     piece(s*.104,.68,.24,.185,.19,.55,jeans,true);
+     piece(s*.104,.37,.49,.18,.4,.19,jeans,true);
+     piece(s*.104,.29,.55,.19,.14,.28,boot,true);
+     piece(s*.29,.89,.12,.14,.35,.17,coat);
+     piece(s*.29,.86,.25,.14,.13,.29,coat);
+     piece(s*.29,.86,.43,.12,.12,.15,skin);
+     continue;
+    }
+    const jump=reduced?0:Math.min(1,pose.jump*2);
+    const kick=s*step+.44*s*motion.sway+jump*s*.53;
+    const bend=.48*Math.max(0,-s*Math.cos(pose.stride))*pose.pace+.64*jump+.18*motion.groove;
+    const thigh=data.length;
+    piece(s*.106,.385,0,.19,.406,.21,jeans,true);
+    const shin=data.length;
+    piece(s*.106,.12,0,.18,.32,.18,jeans,true);
+    piece(s*.106,.02,.034,.2,.13,.28,boot,true);
+    rotatePart(shin,data.length,1,2,.41,0,bend);
+    rotatePart(thigh,data.length,1,2,.77,0,-.49*kick-.38*bend);
+    if(pose.hand===s){
+     piece(s*.3,.75,.01,.14,.32,.18,coat);
+     piece(s*.34,.59,.07,.15,.22,.18,coat);
+     piece(s*.38,.56,.1,.14,.08,.16,cuff);
+     piece(s*.414,.48,.12,.116,.116,.15,skin);
+     continue;
+    }
+    if(pose.carry){
+     piece(s*.3,.72,.08,.15,.35,.23,coat);
+     piece(s*.3,.65,.28,.165,.16,.44,coat);
+     piece(s*.3,.66,.506,.16,.15,.08,cuff);
+     piece(s*.3,.67,.592,.14,.145,.124,skin);
+     continue;
+    }
+    const wave=s===1&&!reduced?(pose.wave||0):0;
+    const reach=s===1?(pose.reach||0):0;
+    const arm=data.length;
+    piece(s*.296,.79,0,.15,.29,.205,coat);
+    const elbow=data.length;
+    piece(s*.296,.62,0,.145,.2,.19,coat);
+    piece(s*.296,.574,0,.155,.08,.2,cuff);
+    piece(s*.296,.465,.015,.14,.13,.165,skin);
     if(s===1&&pose.lantern){
-     piece(.296,.4,wrist,.03,.1,.03,hair);
-     piece(.296,.375,wrist,.2,.04,.2,hair);
-     box(.296,.47,wrist,.16,.15,.16,[1,.76,.24],2);
-     piece(.296,.18,wrist,.2,.04,.2,hair);
+     piece(.296,.374,.05,.03,.15,.03,hair);
+     piece(.296,.35,.05,.2,.04,.2,hair);
+     piece(.296,.19,.05,.16,.16,.16,[1,.76,.24]);
+     piece(.296,.16,.05,.2,.04,.2,hair);
     }
     if(s===1&&pose.bloom){
-     piece(.335,.41,wrist+.092,.023,.43,.021,[.24,.55,.18]);
+     piece(.335,.41,.092,.023,.43,.021,[.24,.55,.18]);
      for(let j=0;j<7;j++){
       const t=j*Math.PI*2/7;
-      piece(.335+.075*Math.cos(t),.806+.074*Math.sin(t),wrist+.092,.07,.073,.049,pose.bloom);
+      piece(.335+.075*Math.cos(t),.806+.074*Math.sin(t),.092,.07,.073,.049,pose.bloom);
      }
-     piece(.335,.803,wrist+.113,.081,.082,.061,[1,.73,.13]);
+     piece(.335,.803,.113,.081,.082,.061,[1,.73,.13]);
     }
+    rotatePart(elbow,data.length,1,2,1.05,0,-.14-.31*pose.pace-.69*wave-.46*motion.groove);
+    rotatePart(arm,data.length,1,2,1.26,0,.51*s*step-1.24*reach-.45*wave-.3*jump);
+    const lift=1.47*motion.spread+.96*motion.groove+.36*s*motion.sway+.81*jump;
+    rotatePart(arm,data.length,0,1,s*.296,1.26,s*(lift+wave*(2.03+.25*Math.sin(clock*12))));
    }else{
     piece(s*.105,.5,.19,.19,.16,.59,jeans);
     piece(s*.105,.15,.41,.18,.38,.17,jeans);
@@ -215,15 +275,30 @@ function scenery(avatar,pose=null,rose=false){
    }
   }
   if(pose?.together&&!standing){
-   const lean=Math.sign(pose.x)*.123;
+   const lean=pose.rest?.49:Math.sign(pose.x)*.123;
+   if(pose.rest)rotatePart(0,headEnd,0,1,0,.54,.31);
    for(let i=headStart;i<headEnd;i+=7){
     const x=data[i],y=data[i+1]-1.08;
     data[i]=x*Math.cos(lean)-y*Math.sin(lean);
     data[i+1]=1.08+x*Math.sin(lean)+y*Math.cos(lean);
    }
   }
-  const a=standing?pose.yaw:0,X=pose?.x||0,Z=standing?pose.z:6;
-  const groundY=standing?ground(X,Z)+pose.jump:base;
+  if(standing){
+   rotatePart(0,headEnd,0,1,0,.8,.115*motion.sway+.03*step);
+   rotatePart(0,headEnd,1,2,.8,0,.1*pose.pace+.065*(pose.reach||0));
+   rotatePart(headStart,headEnd,0,2,0,0,.21*motion.sway+.052*motion.breathing);
+   for(let i=0;i<headEnd;i+=7)data[i+1]+=.01*motion.breathing+.035*motion.beat;
+  }
+  const a=standing?pose.yaw+motion.turn+.18*motion.sway:0,X=pose?.x||0,Z=standing?pose.z:6;
+  const groundY=standing?(pose.level??ground(X,Z))+pose.jump:base;
+  if(pose?.passenger){
+   for(let i=0;i<data.length;i+=7){
+    const y=data[i+1]-.76,x=data[i],z=data[i+2];
+    data[i]=z*.82-y*.57-.1;
+    data[i+1]=1.04+.82*y+.57*z+.02*motion.breathing;
+    data[i+2]=.435-x;
+   }
+  }
   for(let i=0;i<data.length;i+=7){
    const x=data[i],z=data[i+2];
    data[i]=X+x*Math.cos(a)+z*Math.sin(a);data[i+1]+=groundY;data[i+2]=Z+z*Math.cos(a)-x*Math.sin(a);
@@ -372,7 +447,7 @@ function scenery(avatar,pose=null,rose=false){
     const root=Math.abs(k)===2?knee:fork;
     limb(root,tip,stem*.155,.014,4);
     const size=W*(.31+.2*rand());
-    for(let l=0;l<7;l++){
+    for(let l=0;l<(phone?4:7);l++){
      const t=l*2.4+dir,d=size*Math.sqrt(rand())*.67,h=(rand()-.44)*size*.88;
      const X=tip[0]+Math.cos(t)*d,Z=tip[2]+Math.sin(t)*d;
      const lum=.44+.42*f+.47*h/size+.24*rand()-.24*(X-x)/W;
@@ -383,7 +458,7 @@ function scenery(avatar,pose=null,rose=false){
   }
  }
  // Farther trees use fewer limbs and broader sprays to keep the skyline soft.
- for(let j=0;j<51;j++){
+ for(let j=0;j<(phone?15:26);j++){
   const a=j*2.39996,d=16+rand()*11,x=d*Math.cos(a),z=6+d*Math.sin(a);
   if(Math.abs(x)<5.5||pathDistance(x,z)<1||orchard.some(([X,Z])=>Math.hypot(X-x,Z-z)<3.1))continue;
   const h=2.5+rand()*3.6,y=ground(x,z),pink=rand()<.28;
@@ -395,6 +470,30 @@ function scenery(avatar,pose=null,rose=false){
      h*(.26+rand()*.24),m*2.4,rand()*2.7-1.35,(pink?0:1)+(m%2)*2,.83-.055*k+.15*rand());
   }
  }
+ for(const [x,z,H,kind] of groves){
+  const y=ground(x,z),w=H*.23;
+  limb([x,y-.25,z],[x,y+.82*H,z],.18,.046,6);
+  if(kind===0){
+   // Tiers of blue-green evergreen branches.
+   for(let j=0;j<5;j++)taper(x,y+H*(.23+j*.135),z,H*.35,w*(1.19-.175*j),.02,[.07+.02*j,.255+.035*j,.205+.021*j],8);
+  }else if(kind===1){
+   // Narrow, tall cypresses.
+   taper(x,y+.19*H,z,.4*H,w*.35,w*.58,[.145,.38,.195],8);
+   taper(x,y+.59*H,z,.62*H,w*.58,.01,[.19,.43,.225],8);
+   for(let m=0;m<11;m++)spray(x,y+H*(.37+.055*m),z,w*1.38,m*2.4,.13,1,.85);
+  }else{
+   // Pendulous willows and broad double-flowering cherry canopies.
+   const willow=kind===2;
+   for(let m=0;m<10;m++){
+    const a=m*2.4,r=w*(1.1+.41*Math.sin(m)),X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r,Y=y+H*(.75+.08*Math.cos(m*3));
+    limb([x,y+H*.43,z],[X,Y,Z],.089,.03,4);
+    for(let k=0;k<4;k++){
+     const dy=willow?-.104*H*k:.12*H*Math.sin(k*2+m);
+     spray(X+.16*Math.sin(k*7),Y+dy,Z+.21*Math.sin(m*k),w*(willow?1.14:1.67),a+k*1.44,willow?.17:k*.5,Number(willow)+2*(m%2),.91+.14*Math.cos(m)-.055*k);
+    }
+   }
+  }
+ }
  return new Float32Array(data);
 }
 
@@ -402,6 +501,7 @@ let third=false,sitting=false,overhead=false,viewStart=0,phaseOffset=0;
 function closeToSeat(){return Math.hypot(px,pz-6)<2.5}
 function toggleSeat(){
  if(mode!=='walking'||paused||(!sitting&&!closeToSeat()))return;
+ if(duo.kind)leavePose();
  if(sitting&&$('#dayChoice').value!=='auto')phaseOffset=Number($('#dayChoice').value)-elapsed/120;
  sitting=!sitting;third=overhead=false;clearInput();
  px=seatX();pz=sitting?6.17:4.94;
@@ -418,11 +518,13 @@ function toggleAerial(){
 function seatUI(){
  document.body.classList.toggle('seated',sitting);
  document.body.classList.toggle('flying',overhead);
- const show=mode==='walking'&&!paused&&!overhead&&(sitting||closeToSeat());
+ const show=mode==='walking'&&!paused&&(!duo.kind||sitting)&&!overhead&&(sitting||closeToSeat());
  $('#benchControls').hidden=!show;
  const label=sitting?'Stand up':matchMedia('(any-pointer:coarse)').matches?'Sit on bench':'Sit on bench · E';
  if($('#sit').textContent!==label)$('#sit').textContent=label;
- $('#third').hidden=!sitting;$('#third').textContent=third?'Seat view':'Third person · C';
+ $('#third').hidden=!sitting;
+ const angleLabel=third?'Seat view':phone?'Third person':'Third person · C';
+ if($('#third').textContent!==angleLabel)$('#third').textContent=angleLabel;
  $('#wish').disabled=clock-wishStart<8;
  $('#wish').hidden=$('#lookbook').hidden=!sitting;
  $('#aerial').hidden=$('#dayChoice').hidden=!sitting;
@@ -477,10 +579,25 @@ function drawOverlook(c,w,h,x,y,z,yaw,horizon,night,guest,groundLayer){
   return;
  }
  if(!fallbackObjects){
-  const all=scenery(false);fallbackObjects=[all.slice(152*172*42),scenery(true)];
+  // Bin static faces once instead of projecting the entire orchard every frame.
+  const all=scenery(false),cells=new Map();
+  for(let i=152*172*42;i<all.length;i+=42){
+   const X=4*Math.floor(all[i]/4)+2,Z=4*Math.floor(all[i+2]/4)+2,id=X+','+Z;
+   if(!cells.has(id))cells.set(id,{X,Z,faces:[]});
+   const cell=cells.get(id);
+   for(let k=i;k<i+42;k++)cell.faces.push(all[k]);
+  }
+  fallbackObjects=Array.from(cells.values(),({X,Z,faces})=>({X,Z,mesh:new Float32Array(faces)}));
  }
  const faces=[];
- for(const data of [fallbackObjects[0],...visitors(guest),...([wishMesh(clock)].filter(Boolean))]){
+ const meshes=visitors(guest),fleet=wishMesh(clock);
+ if(fleet)meshes.push(fleet);
+ for(const cell of fallbackObjects){
+  const dx=cell.X-x,dz=cell.Z-z,d=dx*sa+dz*ca;
+  if(d< -6||d>(lightMode?28:46)||Math.abs(dx*ca-dz*sa)>Math.max(d,0)*w/(1.78*h)+7)continue;
+  meshes.push(cell.mesh);
+ }
+ for(const data of meshes){
   for(let i=0;i<data.length;i+=42){
    const ps=[0,7,14,35].map(j=>project(data[i+j],data[i+j+1],data[i+j+2]));
    if(ps.some(p=>!p)||ps.every(p=>p[0]<0)||ps.every(p=>p[0]>w))continue;
@@ -504,14 +621,17 @@ function drawOverlook(c,w,h,x,y,z,yaw,horizon,night,guest,groundLayer){
 
 const seatedModels=new Map();
 function visitors(guest){
+ if(mode==='walking'&&pair.remote&&['hands','carry'].includes(duo.kind))return linkedModels();
  const group=[],connected=typeof pair!=='undefined'&&pair.remote;
  const together=!!(connected?.walking&&connected.sit&&sitting);
  function seated(x,style){
-  const id=[x,style,together].join('/');
-  if(!seatedModels.has(id))seatedModels.set(id,scenery(true,{sit:true,x,style,together}));
+  const rest=duo.kind==='rest'&&x>0;
+  const id=[x,style,together,rest].join('/');
+  if(!seatedModels.has(id))seatedModels.set(id,scenery(true,{sit:true,x,style,together,rest}));
   group.push(seatedModels.get(id));
  }
- if(guest)seated(connected?seatX():0,typeof pair==='undefined'?0:myLook());
+ if(bodyView())group.push(scenery(true,myPose()));
+ else if(guest)seated(connected?seatX():0,typeof pair==='undefined'?0:myLook());
  if(connected?.walking){
   const style=outfits[connected.style]?connected.style:Number(pair.host);
   if(connected.sit)seated(-seatX(),style);

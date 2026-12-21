@@ -56,7 +56,15 @@ const extraBlooms=[
  ['Lisianthus','silkwave',16,.53,.12,.27,1.1,1.04,.76,'9f6eff f291bc fff4da 7b65cf'],
  ['Tiare','twist',7,.31,.13,.16,.88,.89,.73,'fffcec fffcca fff7f4 fce6e4'],
  ['Chocolate cosmos','velvet',8,.35,.24,.2,1.14,.94,.88,'851934 972648 b33946 7a2357'],
- ['Queen Anne’s lace','cluster',21,.133,.08,.12,1.32,1.13,.68,'fffbe9 fdf5fb f2efff fff1e6']
+ ['Queen Anne’s lace','cluster',21,.133,.08,.12,1.32,1.13,.68,'fffbe9 fdf5fb f2efff fff1e6'],
+ ['Sweetheart','valentine',5,.52,.16,.17,.92,1.05,.88,'dc1846 ff587f ffa5b7 fff4ea'],
+ ['Starlight','comet',10,.19,.16,.16,1.17,1.08,.79,'606ee7 e7eaff 81d6fa b685fa'],
+ ['Silk fan','fan',6,.6,.13,.24,1.08,1,.81,'fc7e52 f7ce69 e0549b ffa4e2'],
+ ['Butterfly pea','wings',4,.52,.14,.23,1.13,1.05,.99,'4536bc 937fea 479dfa acd5ff'],
+ ['Coral fountain','fountain',14,.121,.16,.16,1.21,1,.68,'ef4239 ff915e ffce81 fa628b'],
+ ['Honey curl','coil',8,.225,.19,.18,1,1.02,.77,'f89119 f9cc43 ffecc1 ff5b30'],
+ ['Crystal crown','crystal',12,.21,.14,.14,.91,.96,.83,'7de2dd 92b4ff f3fcff d19eff'],
+ ['Moon sail','sail',3,.69,.18,.25,1.17,1.1,.8,'fdf4db e0c1ff ffa7d8 a4d4ff']
 ].map(([name,profile,count,width,size,cy,height,scale,tilt,palette])=>({
  name,profile,count,width,size,cy,height,scale,tilt,palette,k:14,
  lo:count>16?Math.ceil(count*.55):count,
@@ -69,7 +77,7 @@ function recordBloom(p,key,x,y,r,depth){
  pickable.push({key,x,y,r,depth,type:p.type,color:p.data.slice(8,11)});
 }
 function meadow(surface) {
-const gl=surface.getContext('webgl2',{alpha:false,antialias:true});
+const gl=surface.getContext('webgl2',{alpha:false,antialias:!phone});
 const {sin,cos,PI,pow}=Math, tau=2*PI;
 let seed=2047;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -119,11 +127,12 @@ function visit(clock,x,z,yaw,spread,range,walking,emit){
  pickable.length=0;
  const dt=Math.min(.1,Math.max(0,clock-previous)); previous=clock;
  const ca=cos(yaw),sa=sin(yaw);
+ const behind=walking===true&&bodyView(),playerX=behind?px:x,playerZ=behind?pz:z;
  if(!walking)springs.clear();
  // Track contact even behind the camera, so a quick turn shows the stems recovering.
  for(const [key,v] of springs){
    v.tx=v.tz=0;
-   if(Math.hypot(v.x-x,v.z-z)>4)springs.delete(key);
+   if(Math.hypot(v.x-playerX,v.z-playerZ)>4)springs.delete(key);
  }
  function scan(x0,x1,z0,z1,callback){
   for(let j=Math.floor((z0+1)/.212);j<=Math.floor((z1+1)/.212);j++){
@@ -135,8 +144,8 @@ function visit(clock,x,z,yaw,spread,range,walking,emit){
    }
   }
  }
- if(walking===true)scan(x-1.4,x+1.4,z-1.4,z+1.4,(p,X,Z,i,j)=>{
-   const a=X-x,b=Z-z,d=Math.hypot(a,b);
+ if(walking===true)scan(playerX-1.4,playerX+1.4,playerZ-1.4,playerZ+1.4,(p,X,Z,i,j)=>{
+   const a=X-playerX,b=Z-playerZ,d=Math.hypot(a,b);
    const force=.63*ease((1.34-d)/.89);
    if(!force)return;
    const key=i+','+j;
@@ -162,9 +171,10 @@ function visit(clock,x,z,yaw,spread,range,walking,emit){
    if(depth>range||depth<.05||Math.abs(across)>depth*spread+1)return;
    if(walking&&(pathDistance(X,Z)<0))return;
    const dist=dx*dx+dz*dz;
-   const key=walking&&(dist<17||harvested.size)?i+','+j:null;
+   const near=behind?(X-playerX)**2+(Z-playerZ)**2<17:dist<17;
+   const key=walking&&(near||harvested.size)?i+','+j:null;
    if(key&&harvested.has(key))return;
-   const v=dist<17?springs.get(key):null;
+   const v=near?springs.get(key):null;
    emit(p,X,Z,depth,across,dist,v?v.u:0,v?v.w:0,key);
  });
 }
@@ -250,6 +260,14 @@ function geometry(species,lod){
      const bell=sin(PI*v),edge=w*w,rim=v**5;
      radius=.06+.9*v;span=width*w*sin(2.45*v);y=.1*v+.13*edge*v+.07*bell;
      switch(sp.profile){
+      case 'valentine':span=width*w*sin(2.25*v);radius-=rim*(.24*Math.exp(-22*edge)+.17*edge);y+=.13*edge*v;break;
+      case 'comet':span=width*w*bell**2;radius*=ring?.52:1.16;y+=ring*.42*v-.15*rim;break;
+      case 'fan':span=width*w*v;radius-=.13*edge*rim;y+=.095*v*cos(15*w)+.21*v*v;break;
+      case 'wings':span=width*w*sin(2.8*v);radius*=ring?.64:1.1;y+=.36*v+.31*w*v*(ring?-1:1);break;
+      case 'fountain':radius=.64*(1-cos(v*2.1));span=width*w*bell;y=.82*sin(2.9*v)+.12*ring*v;break;
+      case 'coil':radius=.08+.77*v+.16*sin(5*v);span=width*w*bell+.39*v*v;y=.19*v+.18*sin(6*v)+.25*edge*v;break;
+      case 'crystal':radius*=ring?.52:.88;span=width*w*(1-Math.abs(2*v-1));y=.18*v+.56*ring*v+.15*Math.abs(w)*bell;break;
+      case 'sail':span=width*w*sin(2.49*v);y=.24*v+.49*w*v+.36*bell;radius-=.22*edge*v;break;
       case 'moon':radius=.052+.935*v**2;span=.728*radius*w;y=.73*v-.21*rim+.16*edge*v+.07*w*v;break;
       case 'flame':radius=.16+.69*sin(2.72*v);span=width*w*bell+.066*sin(12*v)*bell;y=.96*v-.32*bell+.079*w*sin(15*v);break;
       case 'corona':radius=.1+.93*v;span=width*w*sin(PI*v**1.15);y=.16*bell-.15*rim+.08*ring;break;
@@ -395,6 +413,10 @@ uniform float lamp;
 uniform float phaseDay;
 uniform vec4 weather; // precipitation, fog, gusts, storm
 uniform vec3 skyMood; // aurora, lightning, cloud cover
+float upland(float x,float z){
+ float h=smoothstep(90.,750.,x*x+(z-6.)*(z-6.));
+ return h*(2.55+1.33*sin(.15*x+.088*z)+1.08*cos(.196*z-.06*x)+.52*sin(.24*x-.27*z));
+}
 vec3 air(vec3 rgb,float distanceToEye){
  float density=weather.y*.078+weather.x*.018;
  vec3 vapour=mix(vec3(.78,.78,.82),vec3(.19,.215,.32),light.y);
@@ -526,12 +548,17 @@ void main(){
   vec2 s=circle*(3.1+k*.92)+vec2(k*11.,0.);
   float ridges=.085*noise(s)+.042*noise(s*2.7)+.018*noise(s*6.3)+.009*noise(s*15.);
   float valley=.095*exp(-abs(p.x)*3.9);
-  float hill=.094-.038*k+ridges-valley+.024*sin(heading*9.+3.*k);
+  float peaks=1.-abs(sin(heading*5.+k*1.87+.29*sin(heading*11.)));
+  float hill=.102-.04*k+ridges-valley+.024*sin(heading*9.+3.*k)+(.122-.035*k)*peaks*peaks;
   float lit=exp(-abs(p.x-sun.x)*3.);
   vec3 rock=mix(vec3(.58,.34,.46),vec3(.145,.135,.242),k/3.);
   rock+=vec3(.61,.37,.16)*lit*(1.-k*.24);
   rock=mix(rock,mix(vec3(.175,.16,.34),vec3(.048,.054,.14),k/3.),light.y);
   rock+=vec3(.22,.17,.17)*smoothstep(.106,.196,hill)*smoothstep(hill-.026,hill,a)*(1.-.7*light.y);
+  float seam=.216+.019*sin(heading*42.+p.y*33.)+.008*sin(heading*137.);
+  float face=.5+.5*sin(heading*67.+p.y*16.+k);
+  rock*=.88+.16*face;
+  rock=mix(rock,palette(vec3(1.,.89,.81),vec3(1.,.63,.58),vec3(.38,.44,.66))*(.82+.18*face),smoothstep(seam-.017,seam+.006,p.y)*.88);
   rock+=vec3(.07,.046,.06)*exp(-16.*abs(p.y-.025));
   c=mix(c,rock,1.-smoothstep(hill,hill+.002,p.y));
  }
@@ -586,7 +613,7 @@ void main(){
   float x=p.x,z=p.y;
   float r=x*x+(z-6.)*(z-6.);
   float roll=.45*sin(.32*x+.27*z)+.36*cos(.39*z-.21*x)+.16*cos(.83*x+.56*z);
-  world=vec3(x,.684-(1.-exp(-max(0.,r-3.)/76.))*(2.85+roll),z);
+  world=vec3(x,.684+upland(x,z)-(1.-exp(-max(0.,r-3.)/76.))*(2.85+roll),z);
   float spur=abs(z-3.65-.16*abs(x)-.41*sin(.76*x));
   shade.x=min(min(max(abs(x-.59*sin(.58*z))-.78,z-6.),spur-.5),length(vec2(x*.78,z-5.94))-1.31);
  }
@@ -631,6 +658,12 @@ void main(){
  }
  vec3 ambient=palette(vec3(1.,.96,.9),vec3(1.,.62,.51),vec3(.31,.38,.66));
  rgb*=ambient;
+ if(kind==1.){
+  vec3 norm=normalize(cross(dFdx(world),dFdy(world)));
+  float slope=abs(dot(norm,normalize(vec3(-.56,.76,.39))));
+  rgb*=.77+.32*slope;
+  rgb+=vec3(.096,.065,.021)*smoothstep(.6,.97,slope)*(1.-light.y);
+ }
  float glow=lamplight(p);
  rgb+=vec3(.64,.31,.069)*glow*(.13+.85*light.y+.22*light.x);
  if(kind==2.)rgb=mix(vec3(1.,.43,.045),vec3(1.,.97,.63),.47+.23*sin(world.y*21.)+.26*wick(world.z));
@@ -912,20 +945,20 @@ function drawHalos(c,l,t,active){
 const vista=program(`
 out vec2 uv;out vec3 tint;
 void main(){
- vec2 cell=vec2(gl_InstanceID%384,gl_InstanceID/384)-192.+floor(cam.xz*2.5);
+ vec2 cell=vec2(gl_InstanceID%${phone?224:384},gl_InstanceID/${phone?224:384})-${phone?112:192}.+floor(cam.xz*2.5);
  vec3 r=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
  r+=dot(r,r.yzx+33.33);r=fract((r.xxy+r.yzz)*r.zyx);
  vec2 point=(cell+r.xy)*.4,rel=point-cam.xz;
  vec2 axis=vec2(sin(cam.w),cos(cam.w));
  float d=dot(rel,axis),a=dot(rel,vec2(axis.y,-axis.x)),l=length(rel);
  gl_Position=vec4(2.,2.,2.,1.);
- if(l>75.||d<29.||abs(a)>d*(lens.z+.2)*.57+2.)return;
+ if(l>${phone?44:75}.||d<${phone?17:29}.||abs(a)>d*(lens.z+.2)*.57+2.)return;
  float x=point.x,z=point.y;
  if((abs(x-.59*sin(.58*z))<.8&&z<6.)||abs(z-3.65-.16*abs(x)-.41*sin(.76*x))<.5)return;
  float roll=.45*sin(.32*x+.27*z)+.36*cos(.39*z-.21*x)+.16*cos(.83*x+.56*z);
- float y=.684-(1.-exp(-max(0.,x*x+(z-6.)*(z-6.)-3.)/76.))*(2.85+roll)+.62+.52*r.z-cam.y;
+ float y=.684+upland(x,z)-(1.-exp(-max(0.,x*x+(z-6.)*(z-6.)-3.)/76.))*(2.85+roll)+.62+.52*r.z-cam.y;
  uv=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.;
- float size=(.18+.135*r.y)*smoothstep(29.,32.,d)*(1.-smoothstep(66.,75.,l));
+ float size=(.18+.135*r.y)*smoothstep(${phone?'17.,20.':'29.,32.'},d)*(1.-smoothstep(${phone?'37.,44.':'66.,75.'},l));
  vec2 p=vec2(a+.074*sin(x+z+lens.w*1.5),y)+uv*size*vec2(1.,.62);
  p=p*2.*lens.y+vec2(0.,(1.-2.*lens.x)*d);
  p=mat2(cos(light.z),sin(light.z),-sin(light.z),cos(light.z))*p;
@@ -985,11 +1018,11 @@ return function render(clock,z,altitude,horizon,yaw,dusk,night,side=0,bank=0,wal
   }
  }
  flowers(c,l,t,lit,phase);
- visit(clock,x,z,yaw,(aspect+Math.abs(bank))*.562,32,walking,(plant,X,Z,depth,across,dist,u,v,key)=>{
+ visit(clock,x,z,yaw,(aspect+Math.abs(bank))*.562,phone?20:32,walking,(plant,X,Z,depth,across,dist,u,v,key)=>{
   const distance=dist+(altitude-plant.h)**2;
   const row=plant.data;
   row[0]=X;row[2]=Z;row[1]=land(X,Z);row[11]=u;row[12]=v;
-  if(walking===true&&dist<10){
+  if(walking===true&&key&&(bodyView()?(X-px)**2+(Z-pz)**2<10:dist<10)){
    const phase=row[5],seed=row[7],flex=(.54+.35*seed)*(.57+.64*plant.h);
    const wave=clock*1.64-X*.91-Z*.58+.45*sin(clock*.66+.22*Z);
    const gust=.64+.34*sin(.59*clock-.33*Z-.19*X)+.2*sin(1.19*clock-.7*X);
@@ -1006,18 +1039,18 @@ return function render(clock,z,altitude,horizon,yaw,dusk,night,side=0,bank=0,wal
     recordBloom(plant,key,innerWidth/2+a*cos(bank)+b*sin(bank),innerHeight/2+b*cos(bank)-a*sin(bank),plant.r*f,d);
    }
   }
-  batches[distance>49?2*NS:plant.type+(distance>4.6225?NS:0)].push(row);
+  batches[distance>(lightMode?22:49)?2*NS:plant.type+(distance>(lightMode?2.9:4.6225)?NS:0)].push(row);
  });
  for(const batch of batches)batch.render();
  gl.bindVertexArray(null);
- vista(c,l,t);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,384*384);
+ vista(c,l,t);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,phone?224*224:384*384);
  if(walking)drawHalos(c,l,t,walking===true&&clock-wishStart>=0&&clock-wishStart<29);
  gl.bindVertexArray(null);
  if(climate.fx[0]>.01){
   rainPass(c,l,t,false,0,[climate.drift||0,climate.shutter||.028,h,1],[0,0,0,0]);
   gl.depthMask(false);gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,climate.soft?2900:9400);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,climate.soft||lightMode?2900:9400);
   gl.disable(gl.BLEND);gl.depthMask(true);
  }
  if(verse)overlay(lettering,verse,c,l,t);
@@ -1063,6 +1096,15 @@ function fallback(surface,visit,trail,land,ease){
    ctx.beginPath();ctx.arc(center[0],center[1],h*.041,0,6.29);ctx.fill();
   }
   ctx.shadowBlur=0;
+  for(let layer=0;layer<3;layer++){
+   ctx.fillStyle=blend([163-29*layer,119-12*layer,139-14*layer],[158-33*layer,76,112],[48-9*layer,49-8*layer,89-12*layer]);
+   ctx.globalAlpha=.87;ctx.beginPath();ctx.moveTo(0,h*horizon);
+   for(let j=0;j<=w+6;j+=6){
+    const a=yaw+Math.atan((j-w*.5)/(.89*h));
+    ctx.lineTo(j,h*(horizon-.18+.052*layer+.055*Math.abs(sin(a*6+layer))+.017*sin(a*24+layer*4)+.006*cos(77*a)));
+   }
+   ctx.lineTo(w,h*horizon);ctx.fill();
+  }
   for(let i=0;i<32;i++){
    const p=projectSky(i*2.4-clock*(.009+.006*(i%2)),.13+.44*((i*.36)%1));
    if(!p)continue;
@@ -1087,7 +1129,7 @@ function fallback(surface,visit,trail,land,ease){
    const y=h*horizon+k*(cy-land(X,Z)-p.h+.32*push*push+.032*sin(clock*2.3+p.data[5])),r=p.r*k*(1+.078*sin(clock*1.73+p.data[5]));
    const wind=sin(1.92*clock-p.x*1.24-p.z*.71)+.39*sin(2.86*clock+p.data[5]+p.z);
    const b=x+k*p.h*(.218*wind+push);
-   if(walking===true&&dist<10)recordBloom(p,key,b*innerWidth/w,y*innerHeight/h,r*innerHeight/h,depth);
+   if(walking===true&&key&&(bodyView()?(X-px)**2+(Z-pz)**2<10:dist<10))recordBloom(p,key,b*innerWidth/w,y*innerHeight/h,r*innerHeight/h,depth);
    ctx.strokeStyle=blend([86,119,41],[94,68,32],[37,64,69]);ctx.lineWidth=.034*k;
    ctx.beginPath();ctx.moveTo(x,y+k*p.h);ctx.quadraticCurveTo(x,y+.5*k*p.h,b,y);ctx.stroke();
    ctx.fillStyle='rgb('+p.data.slice(8,11).map((t,i)=>Math.min(255,Math.round(255*t+(lit?[65,34,4][i]/(1+depth*depth):0)))).join(',')+')';

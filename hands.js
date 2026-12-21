@@ -1,5 +1,5 @@
 // Camera-space voxel arm. A fixed elbow anchors the reach while the wrist rolls.
-let swingStart=-1,pluckStart=-1;
+let swapStart=-10,swingStart=-1,pluckStart=-1;
 function drawHands(c,w,h,stride,pace,time,night,flower,lantern=false){
  const phase=Math.max(0,Math.min(1,(time-swingStart)/.41));
  const pick=(time-pluckStart)/.68,grabbing=pick>=0&&pick<1;
@@ -8,13 +8,19 @@ function drawHands(c,w,h,stride,pace,time,night,flower,lantern=false){
  const pull=grabbing?Math.sin(Math.PI*smooth((pick-.44)/.56)):0;
  const punch=grabbing?0:Math.sin(Math.PI*Math.sqrt(phase))**2;
  const sway=Math.sin(stride)*pace,bob=Math.cos(stride*2)*pace;
- const breath=.005*Math.sin(time*2.2);
+ const wave=waveAmount(),flutter=wave*Math.sin(ageOf('lanterns')*4);
+ const swap=reduced?0:Math.sin(Math.PI*smooth((clock-swapStart)/.48));
+ const breath=.012*Math.sin(time*2.2),float=.013*Math.sin(time*1.45);
+ const jumpLift=reduced?0:Math.min(1,altitude*2);
+ const landing=reduced?0:Math.sin(Math.PI*smooth((clock-landAt)/.35));
+ const release=reduced?0:Math.sin(Math.PI*smooth(ageOf('flutter')/1.5));
+ const flex=(!flower&&!lantern)?Math.max(wave,release,.56*jumpLift):0;
  const size=Math.min(w*.94,h);
- const roll=-.48+.14*sway-.38*punch-.32*reach+.12*pull;
- const yaw=-.31+.103*sway-.32*punch-.35*reach;
- const lift=.52+.058*bob+breath+.1*punch+.026*reach+.12*pull;
+ const roll=-.48-.18*jumpLift+.26*release+.075*bob+.31*flutter+.13*swap+2*float+.14*sway-.38*punch-.32*reach+.12*pull;
+ const yaw=-.31+.12*flutter+float+.103*sway-.32*punch-.35*reach;
+ const lift=.52+.13*jumpLift+.23*release-.09*landing+.21*wave-.16*swap+.058*bob+breath+.1*punch+.026*reach+.12*pull;
  const C=Math.cos,S=Math.sin;
- const origin=[.424+.032*sway-.04*punch-.124*reach,.483+.023*bob+breath-.05*punch-.139*reach-.032*pull,.59+.09*punch+.19*reach+.029*sway];
+ const origin=[.424-.082*release-.04*jumpLift-.125*wave+.038*flutter+float+.032*sway-.04*punch-.124*reach,.483-.11*release-.065*jumpLift+.048*landing-.135*wave+.085*swap+.023*bob+breath-.05*punch-.139*reach-.032*pull,.59+.09*punch+.19*reach+.029*sway];
  const axis=[S(yaw)*C(lift),-S(lift),C(yaw)*C(lift)];
  const right=[C(yaw),0,-S(yaw)],down=[S(yaw)*S(lift),C(lift),C(yaw)*S(lift)];
  const u=right.map((v,i)=>v*C(roll)+down[i]*S(roll));
@@ -73,11 +79,17 @@ function drawHands(c,w,h,stride,pace,time,night,flower,lantern=false){
  block(-5,-5,-3,5,5,13,sleeve);
  block(-5,-5,13,5,5,16,cuff);
  // A raised thumb and curled fingers give the fist a readable silhouette.
- block(-5,-2,18,-3,2,22,skin);
- for(let i=0;i<4;i++)block(-4+i*2,-4.25,22,-2.06+i*2,0,24.3-(i===3?.6:0)+curl*(3.1-.5*Math.abs(i-1)),skin);
+ block(-5-flex,-2,18,-3,2,22+flex,skin);
+ for(let i=0;i<4;i++){
+  const x=-4+i*2,open=Math.min(1,flex+curl),spread=(i-1.5)*.32*open;
+  const bend=(1-open)*(.88+.1*S(time*3+i));
+  const tip=24.3+open*(4.6-.7*Math.abs(i-1))-(i===3?.6:0);
+  block(x,-4.25,21.6,x+1.91,-1.5,23.35+open*2,skin);
+  block(x+spread,-4.25+bend,22.9+open*2,x+1.86+spread,-.25+bend,tip,skin);
+ }
  if(lantern){
   const grip=project(-2,-1,21);
-  c.save();c.translate(...grip);c.rotate(.08*sway+.025*S(time*2.1)-punch*.21);
+  c.save();c.translate(...grip);c.rotate(-.25*flutter+.08*sway+.025*S(time*2.1)-punch*.21);
   c.scale(.001,.001);drawLantern(c,time,sway,punch);c.restore();
  }
  if(flower&&(!grabbing||pick>.3)){

@@ -1,0 +1,180 @@
+:root{
+ --rose:#ffc6ce;--paper:#fff2d9;--ink:#442035;
+ --glass:linear-gradient(138deg,#472837ef,#25192cee);
+ --edge:1px solid #ffe2d349;
+ --shadow:0 5px 18px #1a091f38,inset 0 1px #fff1;
+ --top:max(12px,env(safe-area-inset-top));
+ --left:max(12px,env(safe-area-inset-left));
+ --right:max(12px,env(safe-area-inset-right));
+ --bottom:max(14px,env(safe-area-inset-bottom));
+}
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{user-select:none;-webkit-user-select:none}
+input,textarea{user-select:text;-webkit-user-select:text}
+button,select{touch-action:manipulation}
+button{transition:background .2s,box-shadow .2s,color .2s}
+button:active{filter:brightness(1.25)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+button:disabled,select:disabled{opacity:.54;cursor:default}
+main{padding-top:max(17dvh,76px)}
+main small,.eyebrow{font:600 10px/1.4 system-ui;letter-spacing:.25em;color:var(--paper)}
+main h1{font-size:min(11.5vw,9.4dvh)}
+main p{color:#ffe4cb;margin-top:6px}
+nav{bottom:calc(var(--bottom) + 3dvh)}
+#walk{background:linear-gradient(116deg,#fff4d7,#ffced3);border-color:#fff5dd}
+aside,#moments,#inventory,#benchControls:not([hidden]),#compass,output{
+ border:var(--edge);box-shadow:var(--shadow);background:var(--glass);color:var(--paper)
+}
+aside{right:var(--right);top:var(--top);padding:4px;gap:2px;align-items:center;border-radius:28px}
+aside button,#moments button{background:none;border:none;min-height:42px;min-width:42px;font:500 13px system-ui;padding:0 12px}
+aside button:hover,#moments button:hover{background:#ffffff16}
+aside #together{color:var(--rose)}
+aside #menu{padding:0;background:#ffc2c61f}
+aside svg,#jump svg,#moments svg{display:block;margin:auto}
+body:not(.walking) #menu,.walking #mode,#moments{display:none}
+.walking:not(.quiet,.flying,.aiming) #moments{position:fixed;top:var(--top);left:var(--left);display:flex;padding:4px;border-radius:30px;align-items:center}
+
+#moments button{padding:0;color:#ffdfa3}
+#moments .active{background:#ffd28926;box-shadow:inset 0 0 0 1px #ffda8d85}
+#inventory{border-radius:25px;padding:6px;gap:5px;bottom:var(--bottom)}
+#inventory button{border-radius:19px;background:#ffffff0e;border:1px solid transparent;box-shadow:none}
+#inventory button[aria-pressed=true]{background:linear-gradient(135deg,#d8817555,#ffdeb429);border:1px solid #ffdc99;outline:0}
+#inventory span{left:7px;top:5px;color:var(--paper);font:11px system-ui}
+#flowerSlot:before{content:'✿';color:#ffcfce77;position:absolute;inset:0;display:grid;place-items:center;font-size:24px}
+#flowerSlot:not([aria-label="Empty flower slot"]):before{display:none}
+#stick,#jump{background:radial-gradient(circle,#63374a70,#21132e88);box-shadow:0 0 0 4px #ffffff14,inset 0 0 18px #ffd0b21a;border:1px solid #fff4dba6;bottom:calc(var(--bottom) + 8px)}
+#stick{left:max(5%,var(--left));width:100px;height:100px}
+#stick i{width:40%;height:40%;margin:30%;background:linear-gradient(145deg,#fff6df,#ffc6be);box-shadow:0 3px 12px #31092555}
+#stick.running{border-color:#ffdb96;box-shadow:0 0 20px #ffbf5e88}
+#jump{right:max(5%,var(--right));width:66px;height:66px;bottom:calc(var(--bottom) + 20px)}
+#benchControls:not([hidden]){width:max-content;max-width:calc(100% - var(--left) - var(--right));border-radius:26px;padding:5px;gap:4px;flex-wrap:wrap}
+#benchControls button,#benchControls select{font:500 13px system-ui;min-height:43px;padding:9px 13px;border:0;background:#ffffff0c}
+.seated #benchControls{bottom:var(--bottom)}
+#compass,.walking:has(#benchControls:not([hidden])) #compass{top:calc(var(--top) + 58px);bottom:auto;padding:8px 15px}
+output{font:13px/1.4 system-ui;bottom:calc(var(--bottom) + 152px);border-radius:22px;padding:8px 15px}
+dialog,#player{width:min(416px,calc(100vw - var(--left) - var(--right)));max-height:calc(100dvh - var(--top) - var(--bottom));overflow:auto;overscroll-behavior:contain;border:var(--edge);padding:clamp(16px,5vw,26px);background:radial-gradient(ellipse at top left,#623344,#321e34 52%,#21182c);border-radius:28px;scrollbar-width:thin;scrollbar-color:#f6c4ba66 transparent;color:var(--paper);font:14px/1.4 system-ui}
+dialog[open]{animation:unfold .23s ease-out}
+@keyframes unfold{from{opacity:0;transform:translateY(12px)}}
+dialog::backdrop{background:#170c24a6}
+dialog h2{font:italic clamp(26px,7vw,33px)/1.18 Garden;margin:6px 0 18px}
+dialog .eyebrow{color:#ffc6c5;font-size:9px}
+dialog button,dialog select,#roomPanel button,#gardenMenu #quiet,#gardenMenu #wide{min-height:44px;border:var(--edge);background-color:#ffffff0c;font:500 14px system-ui;padding:9px 13px}
+dialog input:not([type=checkbox],[type=range]),dialog textarea,#roomPanel input{font-size:16px;max-width:100%}
+dialog .dismiss,#player #close,#roomPanel #closeRoom{float:right;padding:0;width:44px;font-size:22px;margin:0}
+.activities{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.activities button{display:flex;align-items:center;gap:8px;border-radius:17px;padding:11px 12px;min-height:56px;font-size:13px}
+.activities b{font:23px/1 Georgia;color:#ffcdab}
+.activities #show{background:linear-gradient(135deg,#ffe7ba,#ffbdc3);color:var(--ink);font-weight:650}
+#show b{color:#89365a}
+.row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid #ffe8d721;gap:6px;flex-wrap:wrap}
+.row label{margin:0}
+.row select,#gardenMenu #weather{width:155px;max-width:100%;font:14px system-ui;padding:8px 10px;min-height:44px;border-radius:15px;border:var(--edge);background:#26182f;color:var(--paper)}
+#gardenMenu #weatherBox,#gardenMenu #home{position:static;display:flex}
+#gardenMenu #home{font:13px system-ui;padding:6px 10px;min-height:44px}
+#home kbd{display:none}
+#gardenMenu #home svg{width:23px;height:23px}
+#gardenMenu #wide,#gardenMenu #quiet,#replayFilm{font-size:12px;padding:7px 9px}
+#tip{font:12px/1.55 system-ui;color:#f0c5cf}
+#player hr{border:0;border-top:1px solid #ffe8d733}
+#player input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#player input[type=range]{height:28px}
+@media(max-width:580px){
+ aside{left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+ aside button{padding:0 9px;font-size:12px}
+ .walking:not(.quiet,.flying,.aiming) #moments{top:auto;bottom:calc(var(--bottom) + 116px);left:auto;right:var(--right)}
+ .walking.seated:not(.quiet,.flying,.aiming) #moments{top:calc(var(--top) + 58px);bottom:auto}
+ #stick{width:86px;height:86px;left:var(--left)}
+ #jump{width:59px;height:59px;right:var(--right)}
+ #inventory button{width:45px;height:45px}
+ #inventory span{display:none}
+ #benchControls:not([hidden]){bottom:calc(var(--bottom) + 65px)}
+ .seated #benchControls:not([hidden]){bottom:var(--bottom)}
+ #benchControls button,#benchControls select{font-size:12px;padding:8px 10px}
+ output{bottom:calc(var(--bottom) + 178px);font-size:12px}
+ .walking #compass:not([hidden]){display:block}
+ .seated #compass:not([hidden]){display:none}
+}
+@media(max-height:480px){
+ :root{--top:max(5px,env(safe-area-inset-top));--bottom:max(6px,env(safe-area-inset-bottom))}
+ #stick{width:84px;height:84px}
+ #jump{width:58px;height:58px}
+ #inventory span{display:none}
+ #benchControls:not([hidden]){bottom:calc(var(--bottom) + 64px)}
+ .seated #benchControls:not([hidden]){bottom:var(--bottom)}
+ output{bottom:calc(var(--bottom) + 120px)}
+ main{padding-top:19dvh}
+ main small{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,dialog[open]{transition:none!important;animation:none!important}}
+#gardenMenu button[disabled]{opacity:.45}
+#gardenMenu #home:disabled{pointer-events:none}
+@media(max-width:360px){
+ aside button{padding:0 6px}
+ #inventory{padding:4px}
+ #stick{width:78px;height:78px}
+ #gardenMenu .activities button{padding:8px;gap:4px;font-size:12px}
+ #gardenMenu #home,#gardenMenu #view{font-size:12px;padding:6px 8px}
+ #menuTitle{font-size:24px}
+ #player #controls{gap:4px}
+ #controls button{padding:9px}
+}
+@media(max-height:480px) and (min-width:580px){
+ #gardenMenu{width:min(680px,calc(100vw - var(--left) - var(--right)));padding:14px 18px}
+ #gardenMenu h2{font-size:24px;margin:0 0 10px}
+ #gardenMenu .activities{grid-template-columns:repeat(4,1fr);margin-bottom:5px}
+ #gardenMenu .activities button{padding:8px;min-height:44px}
+ #gardenMenu .row{padding:4px 0}
+ #gardenMenu .row:has(select){display:inline-flex;width:49%;padding-right:7px}
+ #gardenMenu .row select{width:145px}
+}
+
+/* A compact, three-section garden menu. */
+#gardenMenu{
+ width:min(440px,calc(100vw - var(--left) - var(--right)));padding:clamp(16px,4vw,24px);
+ background:radial-gradient(ellipse at 0 0,#633c50 0%,transparent 63%),linear-gradient(145deg,#342235,#211b2c);
+ border-color:#f4d3b84a
+}
+#gardenMenu h2{font:italic 32px/1.16 Garden;margin:4px 0 19px}
+#gardenMenu .eyebrow{font:600 9px system-ui;letter-spacing:.17em;color:#efb6a6}
+#gardenMenu .switches{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:3px;padding:4px;background:#1a102466;border:1px solid #ffdeb41c;border-radius:18px;margin-bottom:14px}
+#gardenMenu .switches button{border:0;background:none;border-radius:14px;color:#f9d7d8;font-size:13px;padding:9px 5px}
+#gardenMenu .switches [aria-pressed=true],#gardenMenu #show,#accept{background:linear-gradient(115deg,#fff0cb,#ffcabe);color:#402038;font-weight:650}
+#gardenMenu section[hidden],#releasePose[hidden],#endPose[hidden],body:is(.quiet,.flying,.aiming) #releasePose,.linked #compass,.linked #aim,.linked #inventory,.linked #jump,.linked.passenger #stick,body:not(.walking) #releasePose{display:none!important}
+#gardenMenu section .row{display:flex;width:100%;gap:8px;padding:8px 0;border:none;align-items:center}
+#gardenMenu section .row:has(select){display:grid;grid-template-columns:1fr 2.2fr}
+#gardenMenu section .row label{font:13px system-ui;color:#ffe7d4}
+#gardenMenu #weatherBox{min-width:0}
+#gardenMenu section .row select,#gardenMenu #weather{width:100%;min-width:0;font-size:14px;border-color:#ffe1b933;background:#201727cc}
+#gardenMenu section button{border-radius:15px;justify-content:center;min-height:46px;flex:1;padding:9px;font-size:13px}
+#gardenMenu .activities{margin:5px 0 10px}
+#gardenMenu #duoHint,#gardenMenu #tip{font:13px/1.5 system-ui;color:#f0c7bf;margin:12px 1px}
+#cinema{width:22px;height:22px;accent-color:#ffcfad}
+#releasePose{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--bottom);background:var(--glass);font:14px system-ui;min-height:44px;z-index:2}
+.seated #releasePose{bottom:auto;top:calc(var(--top) + 62px)}
+#proposal{font:italic 21px/1.35 Garden}
+#showTitle{position:fixed;top:calc(var(--top) + 61px);width:100%;pointer-events:none;text-align:center;font:italic clamp(19px,3vw,28px) Garden;color:var(--paper);text-shadow:0 2px 10px #140c26;opacity:0}
+body:not(.walking) #showTitle,body:is(.quiet,.flying) #showTitle,body:has(#compass:not([hidden])) #showTitle{display:none}
+#moments #floatNow{color:#ffc395}
+#moments button svg{display:block;margin:auto}
+#gardenMenu .row #home{white-space:nowrap;font-size:12px}
+#menuTitle,#menu{touch-action:manipulation}
+@media(max-height:480px) and (orientation:landscape){
+ #gardenMenu{width:min(680px,calc(100vw - var(--left) - var(--right)));padding:12px 17px}
+ #gardenMenu .eyebrow{display:none}
+ #gardenMenu h2{font-size:25px;line-height:40px;margin:0 0 6px}
+ #gardenMenu .switches{margin-bottom:6px}
+ #gardenMenu #skyPage:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+ #gardenMenu section .row{padding:5px 0}
+ #gardenMenu section .row:has(select){grid-template-columns:1fr 2fr}
+ #gardenMenu #pairPage .activities{grid-template-columns:repeat(2,1fr)}
+ #gardenMenu #poses{grid-template-columns:repeat(4,1fr)}
+ #gardenMenu #duoHint{margin:5px 0}
+}
+@media(max-width:360px){
+ #gardenMenu section .row:has(select){grid-template-columns:1fr}
+ #gardenMenu #home svg{display:none}
+}
+#gardenMenu #orbit{width:100%;background:linear-gradient(115deg,#ffeac3,#ffc8c0);color:#422339;font-weight:600}
+.orbitHelp{font:12px system-ui;color:#ebc2c7;margin:7px 0;text-align:center}
+body.orbit:before{content:"";position:fixed;z-index:5;inset:0;pointer-events:none;border-block:5dvh solid #140e1c}
+.orbit #moments,.orbit #releasePose{display:none!important}

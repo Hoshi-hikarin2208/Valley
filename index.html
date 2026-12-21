@@ -140,26 +140,20 @@ body.flying :is(aside,main,time,nav,#weatherBox,#benchControls,#aim,#inventory,#
 #benchControls #wish{background:linear-gradient(135deg,#77264e,#ad445e);color:#fff6d8;border-color:#ffcfaf}
 #lookbook option{color:#41233d;background:#fff1da}
 </style>
+<link rel="stylesheet" href="petal.css?v=27">
 <body class="film">
 <canvas id="field" aria-label="Flower field. WASD to walk, move the mouse to look, Escape to release the cursor, Space to jump, P to pause, M for music, R for the film."></canvas>
 <canvas id="bloom" aria-hidden="true"></canvas><time aria-hidden="true"></time>
 <canvas id="lights" aria-hidden="true"></canvas>
-<div id="weatherBox"><select id="weather" aria-label="Weather" title="Weather · B">
-<option value="clear">☀ Clear</option><option value="rain">☂ Rain</option><option value="storm">ϟ Thunderstorm</option><option value="fog">≋ Fog</option><option value="wind">〰 Wind</option><option value="aurora">✦ Aurora</option></select>
-<button id="quiet" title="Hide controls · H" aria-label="Hide controls. Tap the meadow or press H to restore.">◩</button></div>
-<button id="home" title="Back to center · G"><svg viewBox="0 0 40 40" aria-hidden="true">
-<g fill="#f795af" stroke="#df688b" stroke-width="1.2">
-<ellipse id="petal" cx="20" cy="10" rx="6.5" ry="9"/>
-<use href="#petal" transform="rotate(60 20 20)"/><use href="#petal" transform="rotate(120 20 20)"/><use href="#petal" transform="rotate(180 20 20)"/><use href="#petal" transform="rotate(240 20 20)"/><use href="#petal" transform="rotate(300 20 20)"/></g>
-<circle cx="20" cy="20" r="10" fill="#ffdc82" stroke="#ffefb2"/>
-<path fill="#ae405e" d="M20 26C12 20 14 14 18 16L20 18L22 16C26 14 28 20 20 26Z"/></svg>Back to center <kbd>G</kbd></button>
+
+
 <section id="benchControls" hidden>
 <button id="sit">Sit on bench · E</button><button id="third" title="Click the meadow to look around. Esc returns to controls." hidden>Third person · C</button><button id="aerial" title="Fly until you press Esc or tap the meadow" hidden>Aerial view</button>
 <select id="lookbook" hidden aria-label="Choose your outfit"><option value="-1">Outfit ♡</option><option value="0">Juniper</option><option value="1">Rosebud</option><option value="2">Twilight</option><option value="3">Honey</option></select>
 <button id="wish" hidden title="Release floating lanterns together">✧ Make a wish</button>
 <select id="dayChoice" aria-label="Time of day" hidden><option value="auto">Day cycle</option><option value=".265">Sunset</option><option value=".5">Moonlight</option><option value=".735">Sunrise</option></select>
 </section>
-<main><h1>An entire garden</h1><p>just for you..</p></main>
+<main><small>✧　 EVERBLOOM　 ✧</small><h1>An entire garden</h1><p>just for you</p></main>
 <div id="message" role="status" style="position:absolute;clip-path:inset(50%)"></div>
 <div id="skyLine" aria-live="polite"></div>
 <button id="compass" hidden>♡ Together</button>
@@ -178,7 +172,8 @@ body.flying :is(aside,main,time,nav,#weatherBox,#benchControls,#aim,#inventory,#
 <dialog id="player" aria-labelledby="playerTitle">
 <button id="close" aria-label="Close music player">×</button>
 <h2 id="playerTitle">Garden music</h2>
-<label for="songs">Play here</label>
+<div id="listen" hidden>Following your partner’s music. Adjust your volume below.</div>
+<label for="songs">Playlist</label>
 <select id="songs"><option value="music/sunlit.mp3">Sunlit Petals</option><option value="music/moonrise.mp3">Moonrise</option><option id="customTrack" hidden value="music/song.mp3">My song · music/song.mp3</option></select>
 <div id="controls"><button id="previous">Prev</button><button id="play">Play</button><button id="next">Next</button></div>
 <label><input type="checkbox" id="shuffle" checked> Shuffle songs</label>
@@ -189,10 +184,11 @@ body.flying :is(aside,main,time,nav,#weatherBox,#benchControls,#aim,#inventory,#
 <div class="split"><label><input type="checkbox" id="showSky" checked> Floating lyrics</label><select id="placement" aria-label="Lyric position" style="width:52%"><option value="sky">In the sky</option><option value="side">Beside the path</option><option value="alternate">Sky &amp; sides</option></select></div>
 <div class="split"><label for="offset">Lyric timing in seconds</label><input id="offset" type="number" min="-20" max="20" step="0.1" value="0"></div>
 <div class="hint">Positive values show words earlier. Press L to switch placement.</div>
-<hr><label><input id="nature" type="checkbox" checked> Rain, wind &amp; thunder sounds</label>
+<hr><label><input id="nature" type="checkbox" checked> Weather &amp; fireworks sounds</label>
 <label><input id="noFlash" type="checkbox"> Disable lightning flashes</label>
 <hr><label for="files">Add songs and optional lyrics</label>
 <input type="file" id="files" multiple accept="audio/*,.mp3,.lrc,.txt,.json">
+<div id="shareRowMusic" hidden><label><input type="checkbox" id="shareFiles"> Share imported audio and lyrics with my guest</label><div class="hint">Sends your custom lyrics and a copy of each imported song you play, up to 24 MB. Your guest can save it.</div></div>
 <div class="hint">Choose a song and its matching lyrics together, like Rose.mp3 and Rose.lrc.</div>
 
 <details id="editLyrics"><summary>Lyrics &amp; playlist</summary>
@@ -210,16 +206,50 @@ body.flying :is(aside,main,time,nav,#weatherBox,#benchControls,#aim,#inventory,#
 <path d="M1 10.5h19M10.5 1v19" stroke="white" stroke-width="2"/>
 </svg>
 <nav><button id="walk">Shall we take a walk?</button><button id="movie">Replay film</button></nav>
-<aside><button id="together">♡ Invite</button><button id="wide" title="Landscape fullscreen" aria-label="Landscape fullscreen">⛶</button><button id="mode" hidden>Skip</button><button id="pause" hidden>Pause</button><button id="music">♫ Music</button></aside>
+<aside><button id="together">♡ Invite</button><button id="mode" hidden>Skip</button><button id="pause" hidden>Pause</button><button id="music">♫ Music</button><button id="menu" title="Garden menu · Q" aria-label="Garden menu"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3" fill="#ffe3c7"/><circle cx="16" cy="17" r="3" fill="#ffe3c7"/></svg></button></aside>
+<div id="moments"><button id="surprise" title="Fireworks · F" aria-label="Fireworks"><svg viewBox="0 0 32 32" width="25" height="25" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linecap="round"><path d="M11 29Q12 20 17 15M17 9V3M12 11L7 6M10 15H3M12 19L6 24M22 19L26 24M24 15H30M22 11L27 6M18 21L19 26"/><circle cx="17" cy="15" r="2" fill="currentColor"/></svg></button><button id="floatNow" title="Release sky lanterns" aria-label="Release sky lanterns"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3h10l3 4-3 11H7L4 7Z M4 7h16 M9 21h6"/><path d="M12 8q-5 7 0 7t0-7" fill="currentColor"/></svg></button></div>
+<dialog id="gardenMenu" aria-labelledby="menuTitle">
+<button class="dismiss" aria-label="Close" id="closeMenu">×</button>
+<div class="eyebrow">E V E R B L O O M</div>
+<h2 id="menuTitle">The garden</h2>
+<div class="switches" aria-label="Garden sections">
+<button id="skyTab" aria-pressed="true">Sky</button><button id="pairTab" aria-pressed="false">Together</button><button id="lensTab" aria-pressed="false">View</button>
+</div><section id="skyPage">
+<div class="row"><label for="sequence">Fireworks</label><select id="sequence"></select></div>
+<div class="row"><button id="show">✺ &nbsp; Play show</button><button id="randomShow">Surprise me</button></div>
+<div class="row"><label for="weather">Weather</label><div id="weatherBox"><select id="weather" aria-label="Weather" title="Weather · B">
+<option value="clear">☀ Clear</option><option value="rain">☂ Rain</option><option value="storm">ϟ Thunderstorm</option><option value="fog">≋ Fog</option><option value="wind">〰 Wind</option><option value="aurora">✦ Aurora</option><option value="snow">❄ Snowfall</option><option value="sakura">❀ Blossom breeze</option><option value="meteor">☄ Meteor shower</option><option value="love">♡ Heart mist</option><option value="drizzle">Sunshower</option><option value="gold">Golden pollen</option><option value="maple">Autumn breeze</option><option value="frost">Diamond frost</option><option value="rays">Sunbeams</option><option value="lantern">Lantern night</option><option value="lilac">Lilac haze</option><option value="stars">Starlight</option></select>
+</div></div>
+<div class="row"><button id="lanterns">Release lanterns</button><button id="flutter">Butterflies</button></div>
+</section>
+<section id="pairPage" hidden>
+<div class="activities"><button id="dance">Dance</button><button id="twirl">Twirl</button></div>
+<div id="duoHint">Invite someone to try a pose together.</div>
+<div class="activities" id="poses"><button id="hands">Hold hands</button><button id="rest">Shoulder rest</button><button id="carry">Princess carry</button><button id="inviteHere">Invite</button></div>
+<button id="endPose" hidden>End pose</button></section>
+<section id="lensPage" hidden>
+<button id="orbit">Cinematic orbit</button><div class="orbitHelp">Tap the scene or press Esc to return.</div>
+<div class="row"><label for="cinema">Cinematic light</label><input id="cinema" type="checkbox" checked></div>
+<div class="row"><label for="quality">Graphics</label><select id="quality"><option value="auto">Automatic</option><option value="light">Battery saver</option><option value="full">High detail</option></select></div>
+<div class="row"><button id="view">Chase camera</button><button id="home" title="Back to center · G"><svg viewBox="0 0 40 40" aria-hidden="true">
+<g fill="#f795af" stroke="#df688b" stroke-width="1.2">
+<ellipse id="petal" cx="20" cy="10" rx="6.5" ry="9"/>
+<use href="#petal" transform="rotate(60 20 20)"/><use href="#petal" transform="rotate(120 20 20)"/><use href="#petal" transform="rotate(180 20 20)"/><use href="#petal" transform="rotate(240 20 20)"/><use href="#petal" transform="rotate(300 20 20)"/></g>
+<circle cx="20" cy="20" r="10" fill="#ffdc82" stroke="#ffefb2"/>
+<path fill="#ae405e" d="M20 26C12 20 14 14 18 16L20 18L22 16C26 14 28 20 20 26Z"/></svg>Back to center <kbd>G</kbd></button></div>
+<div class="row"><button id="quiet" title="Hide controls · H" aria-label="Hide controls. Tap the meadow or press H to restore.">Hide controls</button><button id="wide" title="Landscape fullscreen" aria-label="Landscape fullscreen">Full screen</button><button id="replayFilm">Play film</button></div>
+<div id="tip"></div></section></dialog>
+<dialog id="invitation"><h2>Just the two of us</h2><p id="proposal"></p><div class="row"><button id="decline">Maybe later</button><button id="accept">Join</button></div></dialog>
+<button id="releasePose" hidden>End pose</button><div id="showTitle"></div>
 <div id="inventory" role="group" aria-label="Inventory">
 <button id="flowerSlot" aria-label="Empty flower slot" aria-pressed="true"><canvas id="flowerIcon" width="144" height="144"></canvas><span>1</span></button>
 <button id="lampSlot" aria-label="Lantern" aria-pressed="false" title="Lantern · 2"><canvas id="lampIcon" width="144" height="144"></canvas><span>2</span></button>
 </div>
-<button id="jump">Jump</button><div id="stick"><i></i></div><output></output>
-<script src="hands.js?v=24"></script>
-<script src="scenery.js?v=24"></script>
-<script src="meadow.js?v=24"></script>
-<script src="wildlife.js?v=24"></script>
+<button id="jump" aria-label="Jump"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7M12 4v13M6 21h12"/></svg></button><div id="stick"><i></i></div><output></output>
+<script src="hands.js?v=27"></script>
+<script src="scenery.js?v=27"></script>
+<script src="meadow.js?v=27"></script>
+<script src="wildlife.js?v=27"></script>
 <script type="application/json" id="defaultSongs">[
   {
     "title": "Sunlit Petals",
@@ -251,7 +281,13 @@ body.flying :is(aside,main,time,nav,#weatherBox,#benchControls,#aim,#inventory,#
   }
 ]
 </script>
-<script src="music.js?v=24"></script>
-<script src="garden.js?v=24"></script>
-<script src="together.js?v=24"></script>
+<script src="music.js?v=27"></script>
+<script src="garden.js?v=27"></script>
+<script src="together.js?v=27"></script>
+<script src="shared.js?v=27"></script>
+<script src="skyshows.js?v=27"></script>
+<script src="duet.js?v=27"></script>
+<script src="valley.js?v=27"></script>
+<script src="festival.js?v=27"></script>
+<script src="magic.js?v=27"></script>
 </body></html>

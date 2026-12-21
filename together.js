@@ -13,7 +13,7 @@ function updateRoom(){
  $('#meet').hidden=!ready;$('#give').hidden=!ready;
  $('#together').textContent=ready?'♡ Together':busy?'♡ Waiting':'♡ Invite';
  $('#compass').hidden=!ready;
- if(!ready)$('#dayChoice').disabled=false;
+ if(!ready){$('#dayChoice').disabled=false;leavePose(false)}
  if(sitting)px=seatX();
 }
 function closeRoom(message='You are playing solo.'){
@@ -21,7 +21,7 @@ function closeRoom(message='You are playing solo.'){
  const old=pair.peer;
  pair.peer=pair.link=pair.remote=pair.target=null;
  pair.host=false;pair.room='';pair.phase=0;
- old?.destroy();
+ old?.destroy();resetDuet();
  updateRoom();panelStatus(message);
 }
 function showRoom(){
@@ -51,12 +51,22 @@ function transmit(data){
 }
 function sendState(){
  if(!pair.link?.open)return;
- transmit({event:'pose',style:typeof myLook==='function'?myLook():Number(!pair.host),x:px,z:pz,yaw:look%(2*Math.PI),jump:altitude,sit:sitting,walking:mode==='walking',
+ transmit({event:'pose',moments:pair.host&&mode==='walking'?momentState():null,style:typeof myLook==='function'?myLook():Number(!pair.host),x:px,z:pz,yaw:look%(2*Math.PI),jump:altitude,sit:sitting,walking:mode==='walking',
   bloom:held&&slot===1?held.color:null,reach:typeof pluckStart==='number'?Math.sin(Math.PI*Math.min(1,Math.max(0,(clock-pluckStart)/.68))):0,
-  stride,pace,weather:typeof climate==="undefined"?"clear":climate.mode,phase:pair.phase,lantern:slot===2});
+  stride,pace,wave:waveAmount(),worldTime:clock,weather:typeof climate==="undefined"?"clear":climate.mode,phase:pair.phase,lantern:slot===2});
 }
 function receive(data){
  if(!data||typeof data!=='object')return;
+ if(['score','privateSong','beat','sound'].includes(data.event)){receiveMusic(data);return}
+ if(data.event==='resetField'&&!pair.host){harvested.clear();return}
+ if(data.event==='picked'&&Array.isArray(data.keys)){
+  for(const key of data.keys.slice(0,300))if(typeof key==='string'&&/^-?[0-9]{1,7},-?[0-9]{1,7}$/.test(key))harvested.add(key);
+  return;
+ }
+ if(data.event==='lanterns'&&!pair.host&&Number.isFinite(data.age)&&data.age>=0&&data.age<29){wishStart=clock-data.age;return}
+ if(data.event==='caught'&&pair.host&&pair.remote?.walking){catchOne(data.id);return}
+ if(data.event==='moment'&&pair.host&&pair.remote?.walking&&typeof data.key==='string'){beginMoment(data.key,true,data.id);return}
+ if(data.event==='duet'){duetMessage(data);return}
  if(data.event==='wish'){
   if(mode==='walking'&&pair.remote?.sit&&clock-wishStart>=8){
    wishStart=clock;notice('Someone made a wish with you ♡');
@@ -75,14 +85,21 @@ function receive(data){
   sit:data.sit===true,walking:data.walking===true,stride:data.stride,pace:Math.max(0,Math.min(1,data.pace)),
   bloom:Array.isArray(data.bloom)&&data.bloom.length===3&&data.bloom.every(n=>Number.isFinite(n)&&n>=0&&n<=1)?data.bloom:null,
   reach:Number.isFinite(data.reach)?Math.min(1,Math.max(0,data.reach)):0,
-  phase:data.phase,weather:['clear','rain','aurora','fog','wind','storm'].includes(data.weather)?data.weather:'clear',lantern:data.lantern===true};
+  wave:Number.isFinite(data.wave)?Math.min(1,Math.max(0,data.wave)):0,received:performance.now(),worldTime:Number.isFinite(data.worldTime)?data.worldTime:0,phase:data.phase,weather:Object.hasOwn(weatherModes,data.weather)?data.weather:'clear',lantern:data.lantern===true};
  const first=!pair.remote;
  if(first||pose.sit!==pair.remote.sit||Math.hypot(pose.x-pair.remote.x,pose.z-pair.remote.z)>4)pair.remote={...pose};
  pair.target=pose;
+ if(!pose.walking&&duo.kind)leavePose(false);
  if(first){
-  updateRoom();panelStatus('Connected. Choose Meet at the bench to find each other.');
-  notice('Your partner is here ♡');sendState();
+  resetDuet();
+  if(!pair.host){
+   song.pause();enabled=false;external=false;
+   if(pose.walking&&mode!=='walking'){roomPanel.close();start('walking')}
+  }
+  sendState();syncField();broadcastMusic();updateRoom();panelStatus('Connected. Choose Meet at the bench to find each other.');
+  notice('Your partner is here ♡');
  }
+ syncMoments(data.moments);
 }
 function connectChannel(link,gen){
  if(!link||pair.link){link?.close();return}
@@ -98,7 +115,7 @@ function connectChannel(link,gen){
   if(!active())return;
   clearTimeout(pair.timeout);pair.link=pair.remote=pair.target=null;
   notice('Your partner left the garden.');
-  if(pair.host){updateRoom();panelStatus('Waiting for your partner to reconnect.')}
+  if(pair.host){shareFiles.checked=false;resetDuet();updateRoom();panelStatus('Waiting for your partner to reconnect.')}
   else closeRoom('Disconnected. Try Join again while the host is online.');
  };
  link.on('close',lost);link.on('error',lost);
@@ -117,7 +134,7 @@ async function enterRoom(host){
   const PeerClient=window.Peer||window.peerjs.Peer;
   const id='everbloom-'+code.toLowerCase();
   const peer=host?new PeerClient(id,{secure:true}):new PeerClient({secure:true});
-  pair.peer=peer;pair.host=host;updateRoom();
+  pair.peer=peer;pair.host=host;resetDuet();updateRoom();
   peer.on('open',()=>{
    if(gen!==pair.generation)return;
    if(host){
@@ -143,8 +160,9 @@ async function enterRoom(host){
  }catch{fail('Online mode could not load. Check internet access and try again.')}
 }
 $('#hostRoom').onclick=()=>enterRoom(true);
-$('#joinRoom').onclick=()=>enterRoom(false);
+$('#joinRoom').onclick=()=>{weatherSound();enterRoom(false)};
 $('#meet').onclick=()=>{
+ if(duo.kind)leavePose();
  if(!pair.remote)return;
  if(mode!=='walking')$('#walk').click();
  if(paused)$('#pause').click();
@@ -164,8 +182,9 @@ function updatePair(dt,phase){
  pair.phase=phase;
  if(!pair.remote)return phase;
  const p=pair.remote,q=pair.target,k=1-Math.exp(-dt*14);
- for(const key of ['x','z','jump','pace','reach','stride'])p[key]+=(q[key]-p[key])*k;
+ for(const key of ['x','z','jump','pace','reach','stride','wave'])p[key]+=(q[key]-p[key])*k;
  p.yaw+=Math.atan2(Math.sin(q.yaw-p.yaw),Math.cos(q.yaw-p.yaw))*k;
+ if(!pair.host&&q.walking&&!p.walking&&mode!=='walking'){roomPanel.close();start('walking');followBeat()}
  p.style=q.style;p.sit=q.sit;p.walking=q.walking;p.lantern=q.lantern;p.bloom=q.bloom;
  const distance=Math.hypot(px-p.x,pz-p.z);
  const bearing=Math.atan2(p.x-px,p.z-pz)-yaw;
@@ -182,8 +201,6 @@ function startTogether(){
 }
 
 $('#compass').onclick=showRoom;
-requestAnimationFrame(draw);
-startTogether();
 
 // Project lantern blooms in world space, then trace a shared constellation.
 function drawRomance(path,t,night,phase){
