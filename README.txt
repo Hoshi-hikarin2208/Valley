@@ -1,6 +1,28 @@
-Everbloom • Celestial Garden
+Everbloom • 3D Fireworks
 
-New in this version
+Press F or tap the burst icon in an open spot facing the valley. Watch
+the first shell rise for almost two seconds before it breaks. Each of
+the 60 shows now has a glowing launch trail, a spherical inner burst,
+colored outer stars and falling sparks. Turn on Weather & fireworks
+sounds for the rising hiss, boom, valley echo and crackling aftersound.
+Battery saver reduces particle density. Reduced motion skips the ascent
+and softens the bursts. The separate video uses the game renderer with
+a scripted camera, two show excerpts and a separately mixed soundtrack.
+
+Character controls
+• Open the garden menu and choose View → Front view (N). Walk toward the
+  camera to watch the face. Tap Front view again to restore your last view.
+  Chase camera (C) follows from behind. You still start in first person.
+• Walk with WASD or the stick. Hold Shift or drag beyond the stick ring to
+  sprint. Jump with Space or the arrow. Look for the trailing foot, bent
+  elbows and landing crouch. First-person wrists move with these actions.
+• Stand still for breathing, weight shifts, glances and occasional double
+  blinks. The expression changes when jumping, sprinting and dancing.
+  Mouth animation is procedural, independent of audio. Reduced motion
+  suppresses expressive movement. Both players should use this version
+  for the shared jump and landing cues.
+
+Celestial Garden features
 • Tap the fireworks icon or press F for a random 23-second show. In a
   shared room, the host shuffles all 60 titles for both players. Let the
   current show finish before starting another. In Sky, choose a title
@@ -17,8 +39,6 @@ New in this version
   follow the Fireworks arrow back. The other player sees the same launch site.
   On WebGL 2, trees, hills and flowers can pass in front of the sparks.
   Canvas fallback uses a lighter set of projected trails.
-• The preview compresses a sunset and shows the finale of Two become one
-  with music from Moonrise. It was rendered offline from the game shaders.
 • Walk in first person to see the wrist and hand follow your steps.
   Switch to Chase camera for the knees, footfalls, arms and moving scarf.
   Push the stick out or hold Shift to run.

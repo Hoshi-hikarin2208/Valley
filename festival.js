@@ -29,6 +29,24 @@ function tapButterfly(x,y){
  else catchOne(best.id);
  return true;
 }
+function launchSound(i,seconds){
+ const id=-1-i;
+ if(popped.has(id))return;
+ popped.add(id);
+ if(!soundscape||!$('#nature').checked||paused||reduced)return;
+ const {ac,buf}=soundscape,start=ac.currentTime;
+ const jet=ac.createBufferSource(),band=ac.createBiquadFilter(),gain=ac.createGain();
+ jet.buffer=buf;band.type='bandpass';band.Q.value=2.8;
+ band.frequency.setValueAtTime(190,start);
+ band.frequency.exponentialRampToValueAtTime(1050+90*(i%5),start+seconds*.69);
+ band.frequency.exponentialRampToValueAtTime(530,start+seconds);
+ gain.gain.setValueAtTime(.001,start);
+ gain.gain.exponentialRampToValueAtTime(.15,start+.045);
+ gain.gain.exponentialRampToValueAtTime(.056,start+seconds*.73);
+ gain.gain.exponentialRampToValueAtTime(.001,start+seconds);
+ jet.connect(band);band.connect(gain);gain.connect(ac.destination);
+ jet.start(start,0,seconds);jet.onended=()=>{jet.disconnect();band.disconnect();gain.disconnect()};
+}
 function fireworkSound(i){
  if(popped.has(i))return;
  popped.add(i);
@@ -49,11 +67,26 @@ function fireworkSound(i){
  body.gain.setValueAtTime(.001,now);body.gain.exponentialRampToValueAtTime(.071,now+.012);
  body.gain.exponentialRampToValueAtTime(.001,now+.58);
  bass.connect(body);body.connect(ac.destination);bass.start(now);bass.stop(now+.62);
+ // A cloud of short, irregular snaps follows the pressure wave.
+ if(!savePower&&(i%3===1||rockets[i]?.finale)){
+  const crack=ac.createBufferSource(),high=ac.createBiquadFilter(),level=ac.createGain();
+  crack.buffer=buf;high.type='highpass';high.frequency.value=2350;
+  level.gain.value=0;
+  for(let j=0;j<12;j++){
+   const at=now+.83+j*.055+.019*sin(i+3.71*j);
+   level.gain.setValueAtTime(.001,at);
+   level.gain.linearRampToValueAtTime(.021+.009*cos(j*5+i),at+.002);
+   level.gain.exponentialRampToValueAtTime(.001,at+.018);
+  }
+  crack.connect(high);high.connect(level);level.connect(ac.destination);
+  crack.start(now+.8,0,.77);
+  crack.onended=()=>{crack.disconnect();high.disconnect();level.disconnect()};
+ }
  noise.onended=()=>{gain.disconnect();echo.disconnect();wet.disconnect()};
 }
 function resetFestival(){
  for(const key in since)since[key]=-50;
- caught.clear();popped.clear();butterflies.length=glints.length=0;landAt=-5;chase=false;
+ caught.clear();popped.clear();butterflies.length=glints.length=0;landAt=-5;chase=frontView=false;
 }
 function ageOf(name){return clock-since[name]}
 function activeMoment(name){return ageOf(name)>=0&&ageOf(name)<lengths[name]}
@@ -86,21 +119,23 @@ function beginMoment(key,fromGuest=false,id=sequence.selectedIndex,site=null){
 }
 function festivalKey(key){
  const shortcuts={KeyQ:'menu',KeyF:'surprise',KeyJ:'dance',KeyX:'twirl',KeyU:'flutter'};
+ if(key==='KeyN'&&!sitting){$('#faceView').click();return true}
  if(key==='KeyC'&&!sitting){$('#view').click();return true}
  if(key==='KeyY'){$('#orbit').click();return true}
  if(!Object.hasOwn(shortcuts,key))return false;
  $('#'+shortcuts[key]).click();return true;
 }
 function updateActivities(){
- for(const id of ['twirl','dance','view','home'])$('#'+id).disabled=sitting;
+ for(const id of ['twirl','dance','view','faceView','home'])$('#'+id).disabled=sitting;
  for(const key in since)$('#'+key).disabled=activeMoment(key)||paused||(sitting&&['twirl','dance'].includes(key));
  $('#randomShow').disabled=$('#show').disabled;
  $('#orbit').disabled=paused;
 }
 function openGarden(){
  unlockMouse();clearInput();refreshPoses();updateActivities();
- $('#view').textContent=chase?'First person':'Chase camera';
- $('#tip').textContent=phone?'Drag to look. Push the stick past its ring to run. Tap flowers to pick them or tap empty space for sparks.':'Q opens this menu. C changes view. F starts fireworks. J dances, X twirls and U releases butterflies.';
+ $('#faceView').textContent=frontView?'Leave front view':'Front view';
+ $('#view').textContent=chase&&!frontView?'First person':'Chase camera';
+ $('#tip').textContent=phone?'Drag to look. Push the stick past its ring to run. Tap flowers to pick them or tap empty space for sparks.':'Q opens this menu. C changes view. N shows your face. F starts fireworks. J dances, X twirls and U releases butterflies.';
  menuPanel.showModal();
 }
 $('#menu').onclick=openGarden;
@@ -110,7 +145,13 @@ menuPanel.onclick=e=>{if(e.target===menuPanel){
  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)menuPanel.close();
 }};
 for(const key in since)$('#'+key).onclick=()=>{if(menuPanel.open)menuPanel.close();beginMoment(key)};
-$('#view').onclick=()=>{if(menuPanel.open)menuPanel.close();chase=!chase;verseAnchor=null};
+let frontView=false,returnChase=false;
+$('#faceView').onclick=()=>{
+ if(menuPanel.open)menuPanel.close();
+ if(!frontView)returnChase=chase;
+ frontView=!frontView;chase=frontView||returnChase;verseAnchor=null;
+};
+$('#view').onclick=()=>{if(menuPanel.open)menuPanel.close();chase=frontView||!chase;frontView=false;verseAnchor=null};
 $('#surprise').onclick=()=>{
  if(activeMoment('show')||paused)return;
  beginMoment('show',false,-1);
@@ -141,12 +182,27 @@ function poseMotion(){
  return {sway:sin(dance*4.2)*intensity,groove:intensity,beat:sin(dance*8.4)*intensity,
  turn:2*Math.PI*turn,spread:sin(Math.PI*turn),breathing:reduced?0:sin(clock*2.45)};
 }
+// Positive on ascent, negative on descent. The short landing pulse survives
+// the switch back to grounded physics and is included in peer snapshots.
+function jumpMotion(){
+ const age=clock-landAt;
+ return {vertical:altitude?velocity/4.7:0,
+  impact:age>=0&&age<.34?smooth(age/.078)*(1-smooth((age-.078)/.262)):0};
+}
 function myPose(){
- return {x:px,z:pz,yaw:look,style:myLook(),stride,pace,runMix,travelX,travelZ,jump:altitude,lantern:slot===2,
+ return {...jumpMotion(),x:px,z:pz,yaw:look,style:myLook(),stride,pace,runMix,travelX,travelZ,jump:altitude,lantern:slot===2,
  bloom:slot===1&&held?held.color:null,wave:waveAmount(),reach:Math.sin(Math.PI*smooth((clock-pluckStart)/.68))};
 }
 function walkCamera(path){
  if(!bodyView())return;
+ if(frontView&&!duo.kind&&!orbiting){
+  const angle=yaw+.21,radius=width<height?3.03:2.65;
+  const X=px+radius*sin(angle),Z=pz+radius*cos(angle);
+  path.side=X-.54*sin(.48*Z);path.z=Z;path.yaw=angle+Math.PI;
+  path.height=ground(px,pz)+1.32+altitude*.55-ground(X,Z);
+  path.bank=0;path.horizon=.39+pitch*.34;
+  return;
+ }
  const radius=width<height?3.9:3.25;
  const X=px-radius*sin(yaw),Z=pz-radius*cos(yaw);
  path.side=X-.54*sin(.48*Z);path.z=Z;

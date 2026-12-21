@@ -53,7 +53,7 @@ function sendState(){
  if(!pair.link?.open)return;
  transmit({event:'pose',moments:pair.host&&mode==='walking'?momentState():null,style:typeof myLook==='function'?myLook():Number(!pair.host),x:px,z:pz,yaw:look%(2*Math.PI),jump:altitude,sit:sitting,walking:mode==='walking',
   bloom:held&&slot===1?held.color:null,reach:typeof pluckStart==='number'?Math.sin(Math.PI*Math.min(1,Math.max(0,(clock-pluckStart)/.68))):0,
-  stride,pace,runMix,travelX,travelZ,wave:waveAmount(),worldTime:clock,weather:typeof climate==="undefined"?"clear":climate.mode,phase:pair.phase,lantern:slot===2});
+  ...jumpMotion(),stride,pace,runMix,travelX,travelZ,wave:waveAmount(),worldTime:clock,weather:typeof climate==="undefined"?"clear":climate.mode,phase:pair.phase,lantern:slot===2});
 }
 function receive(data){
  if(!data||typeof data!=='object')return;
@@ -82,7 +82,7 @@ function receive(data){
  if(data.event!=='pose'||![data.x,data.z,data.yaw,data.jump,data.stride,data.pace,data.phase].every(Number.isFinite)||
   Math.max(Math.abs(data.x),Math.abs(data.z))>100000||Math.abs(data.yaw)>7||data.phase<0||data.phase>1)return;
  const unit=n=>Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0;
- const pose={runMix:Math.max(0,unit(data.runMix)),travelX:unit(data.travelX),travelZ:unit(data.travelZ??1),style:Number.isInteger(data.style)&&data.style>=0&&data.style<4?data.style:Number(pair.host),x:data.x,z:data.z,yaw:data.yaw,jump:Math.max(0,Math.min(1,data.jump)),
+ const pose={vertical:unit(data.vertical),impact:Math.max(0,unit(data.impact)),runMix:Math.max(0,unit(data.runMix)),travelX:unit(data.travelX),travelZ:unit(data.travelZ??1),style:Number.isInteger(data.style)&&data.style>=0&&data.style<4?data.style:Number(pair.host),x:data.x,z:data.z,yaw:data.yaw,jump:Math.max(0,Math.min(1,data.jump)),
   sit:data.sit===true,walking:data.walking===true,stride:data.stride,pace:Math.max(0,Math.min(1,data.pace)),
   bloom:Array.isArray(data.bloom)&&data.bloom.length===3&&data.bloom.every(n=>Number.isFinite(n)&&n>=0&&n<=1)?data.bloom:null,
   reach:Number.isFinite(data.reach)?Math.min(1,Math.max(0,data.reach)):0,
@@ -183,7 +183,7 @@ function updatePair(dt,phase){
  pair.phase=phase;
  if(!pair.remote)return phase;
  const p=pair.remote,q=pair.target,k=1-Math.exp(-dt*14);
- for(const key of ['x','z','jump','pace','reach','stride','wave','runMix','travelX','travelZ'])p[key]+=(q[key]-p[key])*k;
+ for(const key of ['x','z','jump','pace','reach','stride','wave','vertical','impact','runMix','travelX','travelZ'])p[key]+=(q[key]-p[key])*k;
  p.yaw+=Math.atan2(Math.sin(q.yaw-p.yaw),Math.cos(q.yaw-p.yaw))*k;
  if(!pair.host&&q.walking&&!p.walking&&mode!=='walking'){roomPanel.close();start('walking');followBeat()}
  p.style=q.style;p.sit=q.sit;p.walking=q.walking;p.lantern=q.lantern;p.bloom=q.bloom;

@@ -122,7 +122,7 @@ let runMix=0,travelX=0,travelZ=1;
 let mode='menu',px=0,pz=0,stride=0,pace=0;
 let altitude=0,velocity=0;
 function jump(){
- if(mode==='walking'&&!paused&&!duo.kind&&altitude===0&&velocity===0)velocity=4.7;
+ if(mode==='walking'&&!paused&&!sitting&&!duo.kind&&altitude===0&&velocity===0)velocity=4.7;
 }
 let held=null,slot=1,lastWheel=-Infinity;
 function selectSlot(n){
@@ -510,10 +510,10 @@ function draw(stamp){
      altitude+=velocity*dt-6*dt*dt;
      velocity-=12*dt;
      if(altitude<=0){altitude=velocity=0;landAt=clock}
-    }else stride+=moved*(5.55-1.99*runMix);
+    }else stride+=moved*(5.88-2.37*runMix);
     pace+=((reduced||altitude?0:Math.min(1,speedNow/1.47))-pace)*step;
     path.side=px-.54*sin(.48*pz);path.z=pz;path.yaw=yaw;
-    path.height=1.29+altitude-(reduced?0:.065*sin(Math.PI*smooth((clock-landAt)/.27)))+(.021+.017*runMix)*pace*cos(stride*2-.35);
+    path.height=1.29+altitude-(reduced?0:.065*sin(Math.PI*smooth((clock-landAt)/.27)))+(.017+.021*runMix)*pace*cos(stride*2-.28);
     path.bank=.008*pace*sin(stride);
     path.horizon=.375+tilt+.102*Math.max(0,Math.min(1,ground(px+3*sin(yaw),pz+3*cos(yaw))-ground(px,pz)));
   }

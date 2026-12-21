@@ -209,7 +209,7 @@ function stageShow(site){
   const depth=(random()-.4)*8,across=(b.x-.5)*47*showSite[4];
   const x=X+C*across+S*depth,z=Z-S*across+C*depth;
   const y=Y+Math.min(24-b.r*37,16.4+(.25-b.y)*45)+depth*.41;
-  const base=ground(x,z)+.36;
+
   const color=palette[i%4],accent=palette[(i+1)%4];
   const willow=['willow','rain','dew'].includes(b.shape);
   const globe=willow||['sun','shell','glitter'].includes(b.shape);
@@ -227,15 +227,26 @@ function stageShow(site){
    const spin=orbitingShell?(b.shape==='helix'?1.46:.51)*(i%2?1:-1):0;
    const rad=R*density*(core?.36:echoHeart?(j<176?.68:.91):1);
    const a=globe||core?plane*cos(az):u,h=globe||core?plane*sin(az):-v;
-   const d=globe||core?sz:.16*u+.1*v+.09*(q-.5);
+   const d=globe||core?sz:.19*u+.12*v+.17*sin(az)+.11*(q-.5);
    stars.push({spin,vx:rad*(a*C+d*S),vy:rad*h*(willow?.75:1),vz:rad*(d*C-a*S),
-    k:1.38+.7*random(),delay:random()*.054+(echoHeart?.23:core?.16:0),life:(willow?2.15:1.37)+random()*.82,
+    k:1.78+.57*random(),delay:random()*.054+(echoHeart?.23:core?.16:0),life:(willow?2.15:1.37)+random()*.82,
     g:willow?1.24+.51*random():.71+.46*random()+fall*.48,wind:.37+.15*q,
-    radius:.046+.051*q,color:split&&u<0?palette[(i+2)%4]:core||echoHeart||globe&&j%6===0?accent:color,phase:random()*6.283,
+    radius:.062+.055*q,color:split&&u<0?palette[(i+2)%4]:core||echoHeart||globe&&j%6===0?accent:color,phase:random()*6.283,
     crackle:(finale||i%3===1)&&j%8===0});
   }
-  const lean=(random()-.5)*3.3-.21*across;
-  return {x,y,z,C,S,base,color,accent,stars,willow,finale,R,start:b.t,dx:lean*C,dz:-lean*S};
+  // A fan of launch tubes is closer than the break plane. Both the
+  // exhaust and the shell follow this same world-space flight.
+  const lean=(random()-.5)*2.4-.51*across,back=5+random()*4;
+  const dx=lean*C-back*S,dz=-lean*S-back*C;
+  const lift=i===0?1.93:finale?1.58:1.39+.32*random();
+  const start=b.t+(i>0&&b.t<2.65?.65:0);
+  const embers=[];
+  for(let j=0;j<128;j++){
+   const a=2.399963*j,speed=.23+random()*1.04;
+   embers.push({at:lift*(j+.5)/128,vx:cos(a)*speed,vz:sin(a)*speed,
+    vy:random()*1.6,life:.55+.83*random(),seed:random()*6.283});
+  }
+  return {x,y,z,C,S,base:ground(x+dx,z+dz)+.48,color,accent,stars,willow,finale,R,start,dx,dz,lift,embers};
  });
 }
 // Twelve floats per instance. A short line and a round spark use the same shader.
@@ -246,6 +257,73 @@ function spark(x,y,z,width,X,Y,Z,energy,r,g,b,kind=0){
  sparkData[i++]=X;sparkData[i++]=Y;sparkData[i++]=Z;sparkData[i++]=energy;
  sparkData[i++]=r;sparkData[i++]=g;sparkData[i++]=b;sparkData[i]=kind;
 }
+// Sample at emission time, so falling cinders keep their identity across
+// frames, quality switches, and clients joining in the middle of a show.
+function liftShell(b,t,i){
+ const {x,y,z,dx,dz,base,lift}=b;
+ const age=t-lift;
+ if(age>1.4)return;
+ const head=Math.min(t,lift),height=y-base;
+ const count=savePower?14:lightMode?23:38;
+ let X,Y,Z;
+ for(let j=0;j<=count;j++){
+  const at=head-1.13*j/count;
+  if(at<0)break;
+  const p=at/lift,q=1-p,lag=t-at;
+  const flutter=.073*sin(p*22+i)*sin(3.14159*p);
+  const u=x+dx*q+flutter*b.C+.19*lag*lag;
+  const v=base+height*p*(1.68-.68*p)-.87*lag*lag;
+  const w=z+dz*q-flutter*b.S;
+  if(!j&&age<0){
+   const flare=1+.12*cos(39*t+i);
+   spark(u,v,w,.205,u,v,w,2*flare,1,.91,.68,1);
+   spark(u,v,w,1.31,u,v,w,.59*flare,1,.49,.08,2);
+   spark(u,v,w,2.62,u,v,w,.12,1,.26,.04,2);
+  }
+  if(j){
+   const burn=Math.exp(-lag*3.15)*smooth((1.13-lag)/.24);
+   spark(u,v,w,.085-.035*lag,X,Y,Z,1.53*burn,1,.69,.26);
+   if(!savePower)spark(u,v,w,.255,X,Y,Z,.33*burn,1,.35,.055);
+  }
+  if(!savePower&&j%3===1){
+   const haze=.13+.68*lag;
+   spark(u,v,w,haze,u,v,w,.084*smooth((1.47-lag)/.88),.89,.56,.34,2);
+  }
+  X=u;Y=v;Z=w;
+ }
+ for(let j=0;j<b.embers.length;j+=savePower?4:lightMode?2:1){
+  const e=b.embers[j],u=t-e.at;
+  if(u<0)break;
+  if(u>e.life)continue;
+  const p=e.at/lift,q=1-p;
+  const X=x+dx*q+u*(e.vx+.31*u),Z=z+dz*q+u*e.vz;
+  const Y=base+height*p*(1.68-.68*p)+u*(e.vy-2.61*u);
+  const heat=(1-u/e.life)*(.74+.26*cos(e.seed+31*u));
+  spark(X,Y,Z,.044+.018*heat,X-.038*e.vx,Y+.12*u,Z-.038*e.vz,heat*1.22,1,.35+.42*heat,.08,1);
+ }
+}
+// The inner pistil is a separate sphere of fast white sparks, followed by
+// slower colored stars. Golden fragments continue to fall as they burn out.
+function breakShell(b,a,safe){
+ if(a>1.65)return;
+ const {x,y,z,R}=b;
+ const n=savePower?16:lightMode?30:b.finale?96:56;
+ const scale=R*(b.finale?.69:.52);
+ for(let j=0;j<n;j++){
+  const e=b.embers[j],u=a-.021*(j%4);
+  if(u<=0||u>e.life)continue;
+  const h=1-2*(j+.5)/n,angle=j*2.399963;
+  const d=Math.sqrt(1-h*h),vx=d*cos(angle),vz=d*sin(angle);
+  const speed=scale*(.78+.24*cos(e.seed));
+  const r=speed*(1-Math.exp(-3.24*u)),tail=speed*(1-Math.exp(-3.24*Math.max(0,u-.115)));
+  const X=x+vx*r,Y=y+h*r-1.33*u*u,Z=z+vz*r;
+  const heat=smooth((e.life-u)/.62)*(safe?.48*smooth(u/.3):1);
+  const [red,green,blue]=b.accent,hot=Math.exp(-5.7*u);
+  spark(X,Y,Z,.068,x+vx*tail,y+h*tail-1.33*u*u+.21*u,z+vz*tail,
+   .86*heat,red+hot,green+hot,blue+.72*hot);
+  spark(X,Y,Z,.078,X,Y,Z,heat,red+.39,green+.26,blue+.11,1);
+ }
+}
 function fireworkFrame(time){
  sparkCount=0;rocketLight.fill(0);
  if(time<0||time>=23||!rockets.length)return;
@@ -253,35 +331,23 @@ function fireworkFrame(time){
  const samples=savePower?3:lightMode?5:8;
  for(let i=0;i<rockets.length;i++){
   const b=rockets[i],t=time-b.start;
-  if(t<0||t>4.7)continue;
-  const {x,y,z,base,dx,dz}=b,[r,g,bl]=b.color;
-  const a=t-1.12;
-  // Ascending comet with a shedding, corkscrewing fuse.
-  if(t<1.91&&!reduced){
-   let X,Y,Z;
-   const n=lightMode?29:54;
-   for(let j=0;j<n;j++){
-    const p=t/1.12-j*.014;if(p<0)break;
-    const f=j/n,wobble=.026+.19*f;
-    const u=x+dx*(1-p)+wobble*sin(21*p+i),v=base+(y-base)*p*(1.54-.54*p)-.37*f*f;
-    const w=z+dz*(1-p)+wobble*cos(21*p+i);
-    if(p<=1){
-     if(j===0)spark(u,v,w,.155,u,v,w,1.7,1,.81,.46,1);
-     else{
-      const burn=(1-f)**2;
-      spark(u,v,w,.046,X,Y,Z,.84*burn,1,.58,.17);
-      spark(u+.28*f*sin(j*27),v-.27*f,w+.22*f*cos(j*23),.054,u,v-.05,w,.72*burn,1,.37,.07,1);
-     }
-    }
-    X=u;Y=v;Z=w;
-   }
+  if(t<0||t>b.lift+3.55)continue;
+  const {x,y,z}=b,[r,g,bl]=b.color;
+  const a=t-b.lift;
+  if(!reduced){
+   if(t<.17)launchSound(i,b.lift-t);
+   liftShell(b,t,i);
   }
   if(a<0)continue;
+  if(!reduced)breakShell(b,a,safe);
   if(a>=.105&&a<.4)fireworkSound(i);
   const wash=safe?0:Math.exp(-4.7*a)*.17;
   for(let m=0;m<3;m++)rocketLight[m]=Math.min(.3,rocketLight[m]+wash*b.color[m]);
   if(!safe){
-   const hot=Math.exp(-8*a);
+   const hot=Math.exp(-9*a);
+   const shock=1-Math.exp(-8.5*a);
+   spark(x,y,z,.53+shock*2.41,x,y,z,1.18*hot,1,.94,.71,1);
+   spark(x,y,z,1.05+shock*b.R,x,y,z,.62*Math.exp(-4*a),1,.61,.31,2);
    spark(x,y,z,1.54,x,y,z,hot,1,.83,.51,1);
    spark(x,y,z,b.R*1.3,x,y,z,.28*Math.exp(-2.2*a),r,g,bl,2);
    // Individually curling, backlit pockets of smoke.
@@ -292,14 +358,15 @@ function fireworkFrame(time){
   }
   const n=Math.min(b.stars.length,savePower?58:lightMode?96:250);
   for(let j=0;j<n;j++){
-   const s=b.stars[j],age=a-s.delay;
+   // Interleave front and back sectors even on small budgets.
+   const s=b.stars[Math.floor(j*b.stars.length/n)],age=a-s.delay;
    if(age<0||age>s.life+.49)continue;
    const [red,green,blue]=s.color;
-   const span=(b.willow?1.05:.64)*(.83+.22*sin(s.phase));
+   const span=(b.willow?1.19:.76)*(.83+.22*sin(s.phase));
    let X=0,Y=0,Z=0;
    const segments=reduced?0:samples;
    for(let k=0;k<=segments;k++){
-    const f=k/samples,u=age-span*f;if(u<0)break;
+    const f=k/samples,u=age-Math.min(age,span)*f;if(u<0)break;
     const e=reduced?.87:1-Math.exp(-s.k*u);
     const v=reduced?0:u*u;
     let vx=s.vx,vy=s.vy,vz=s.vz;
@@ -316,30 +383,35 @@ function fireworkFrame(time){
     if(k===0){
      const size=s.radius*(lightMode?1.26:1);
      if(!savePower&&j%3===0)spark(U,V,W,size*6,U,V,W,.23*heat*flicker,red,green,blue,2);
-     spark(U,V,W,size*1.11,U,V,W,heat*flicker*1.14,red+.115,green+.092,blue+.064,1);
+     const white=safe?0:.77*Math.exp(-6*u);
+     spark(U,V,W,size*1.23,U,V,W,heat*flicker*1.33,red+.115+white,green+.092+white,blue+.064+white,1);
      if(s.crackle&&!safe&&age>.95&&age<1.75){
       const h=age-.95;
       for(let l=0;l<6;l++){
        const theta=l*1.047+s.phase;
-       const dx=cos(theta)*h*1.64,dy=sin(theta)*h*1.64-.6*h*h;
-       spark(U+dx,V+dy,W,.048,U+dx*.84,V+dy*.84,W,.94*(1-h/.8),1,.69,.26,1);
+       const dx=cos(theta)*h*2.26,dy=sin(theta)*h*2.26-.86*h*h,dz=sin(theta*2+s.phase)*h*1.81;
+       spark(U+dx,V+dy,W+dz,.061,U+dx*.79,V+dy*.79,W+dz*.79,.94*(1-h/.8),1,.69,.26,1);
       }
      }
     }else if(heat>0){
-     const tail=(1-f*.92)**1.5;
+     const tail=(1-f*.95)**1.5*smooth(age/.18);
      // Grains are shed along the arc and retain some of the parent's momentum.
      if(!savePower&&!safe&&age>.26&&(j+k)%3===0){
       const drop=f*(age-u),jitter=sin(j*173+k*7);
       const sx=U+drop*.55*jitter,sy=V-1.66*drop*drop;
       spark(sx,sy,W,.044+.015*jitter,sx,sy-.058,W,.81*heat*(.56+.42*cos(17*age+s.phase+k)),1,.58,.16,1);
      }
-     spark(U,V,W,s.radius*(.78-.38*f),X,Y,Z,heat*tail*.68,
+     spark(U,V,W,s.radius*(.78-.38*f),X,Y,Z,heat*tail*.96,
       red+(1-red)*gold,green*(1-gold)+.46*gold,blue*(1-gold)+.09*gold);
      if(!savePower&&(k+j)%4===0)spark(U,V-.06*f,W,.037,U,V-.068*f,W,heat*tail*.81,1,.63,.19,1);
     }
     X=U;Y=V;Z=W;
    }
   }
+ }
+ if(time>22.32){
+  const fade=smooth((23-time)/.68);
+  for(let k=7;k<sparkCount*12;k+=12)sparkData[k]*=fade;
  }
 }
 // On Canvas-only devices use the same 3D trajectories and perspective division.

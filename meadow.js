@@ -646,11 +646,6 @@ layout(location=2) in float material;
 out vec3 world;out vec3 shade;flat out float kind;
 void main(){
  world=position;shade=tint;kind=material;
- if(kind< -10.){
-  float pivot=-20.-kind;
-  float blink=smoothstep(.0,.073,abs(mod(lens.w+step(0.,world.x)*1.4,4.7)-2.15));
-  world.y=pivot+(world.y-pivot)*(.14+.86*blink);kind=3.;
- }
  if(kind==1.){
   // Snap the entire ground grid to world coordinates. It always reaches
   // beyond the flower draw distance, even on the long south trail.

@@ -137,13 +137,31 @@ function scenery(avatar,pose=null,rose=false){
   const [coat,hair,scarf,cuff]=outfits[style],long=style%2;
   const skin=[1,.713,.54],jeans=[.145,.173,.29],boot=[.25,.13,.135],eye=[.105,.049,.089];
   const shine=hair.map(v=>v*1.38),cream=[1,.945,.79],gold=[1,.69,.2];
-  const standing=pose&&!pose.sit,step=standing?Math.sin(pose.stride)*pose.pace:0;
-  const motion=standing?poseMotion():null;
-  const speed=standing&&!reduced?pose.pace:0,run=speed*(pose?.runMix||0);
-  const weight=standing?Math.cos(pose.stride)*speed:0;
-  const sink=.05*speed+.034*step*step-.046*run*weight*weight;
-  const counter=standing?.13*step*(pose.travelZ??1):0;
-  if(standing&&(pose.carry||pose.passenger||pose.hand))Object.assign(motion,{groove:0,beat:0,sway:0,turn:0,spread:0});
+  const standing=pose&&!pose.sit,motion=standing?poseMotion():null;
+  const live=pose&&!reduced,free=standing&&!(pose.carry||pose.passenger||pose.hand);
+  if(standing&&!free)Object.assign(motion,{groove:0,beat:0,sway:0,turn:0,spread:0});
+  const t=live?clock:0,phase=standing?pose.stride:0;
+  const air=live&&free?smooth(pose.jump/.28):0;
+  const rising=air*Math.max(0,pose?.vertical||0),falling=air*Math.max(0,-pose?.vertical||0);
+  const land=live&&free?pose.impact||0:0;
+  const speed=standing&&live?pose.pace*(1-air):0,run=speed*(pose?.runMix||0);
+  const step=Math.sin(phase)*speed,weight=Math.cos(phase)*speed;
+  const idle=live?(1-speed)*(1-air)*(1-land)*(1-(motion?.groove||0)):0;
+  const f=t+style*1.73+(pose?.hand===-1?.82:0);
+  const breath=Math.sin(f*2.15)+.18*Math.sin(f*4.3-.5);
+  const shift=free?idle*Math.sin(f*1.19):0;
+  const glance=idle*(Math.sin(.89*f)+.31*Math.sin(2.03*f));
+  const sink=.043*speed+.035*step*step-.084*run*weight*weight+.146*land+.029*air+.012*shift*shift;
+  const counter=standing?(.15+.077*run)*step*(pose.travelZ??1):0;
+  const lean=standing?(.063*speed+.127*run)*(pose.travelZ??1)+.093*air+.17*land+.065*(pose.reach||0):0;
+  const rock=standing?.115*motion.sway+.045*weight+.049*shift-.078*speed*(pose.travelX||0):0;
+  const shoulders=.012*idle*breath+.035*(motion?.beat||0);
+  // Blink in head space before neck rotations so both lids stay attached.
+  const cycle=f%10.7;
+  const blinkAt=x=>smooth((cycle-x+.085)/.085)*(1-smooth((cycle-x-.035)/.127));
+  const shut=live?Math.max(blinkAt(1.9),blinkAt(5.57),blinkAt(5.91),blinkAt(9.15),.73*land):0;
+  const joy=live?Math.max(pose.wave||0,motion?.groove||0,pose.together?.55:0):0;
+  const open=live?Math.max(air*(.48+.52*rising),run*(.36+.17*Math.sin(phase*2)),joy*(.56+.18*Math.sin(t*6)),idle*.1*(1+breath)):0;
   function rotatePart(from,to,u,v,x,y,angle){
    const c=Math.cos(angle),s=Math.sin(angle);
    for(let i=from;i<to;i+=7){
@@ -172,11 +190,10 @@ function scenery(avatar,pose=null,rose=false){
   piece(-.135,.76,-.185,.122,.25,.042,scarf);
   piece(-.135,.797,-.186,.123,.023,.047,cuff);
   if(standing){
-   rotatePart(scarfStart,data.length,1,2,1.25,-.19,.15+.49*speed+.22*run+.11*step+.13*motion.breathing);
+   rotatePart(scarfStart,data.length,1,2,1.25,-.19,.14+.52*speed+.42*run+.15*step+.115*motion.breathing+.6*air+.63*falling-.38*land);
    rotatePart(scarfStart,data.length,0,1,-.135,1.25,-.22*weight);
   }
   stitch(.061,.68,-.164,.033,cuff);
-  const eyes=[];
   const headStart=data.length;
   piece(0,1.075,.03,.442,.406,.404,skin);
   piece(0,1.421,.027,.493,.115,.465,hair);
@@ -196,17 +213,23 @@ function scenery(avatar,pose=null,rose=false){
     piece(s*.205,.986,-.231,.054,.335,.037,shine);
     piece(s*.212,1.06,.166,.059,.268,.092,hair);
    }
-   const x=s*.106,startEye=data.length;
-   piece(x,1.214,.24,.053,.082,.024,eye);
-   piece(x,1.215,.254,.041,.032,.008,[.46,.21,.14]);
-   piece(x-.009,1.265,.255,.022,.023,.01,cream);
-   eyes.push([startEye,data.length]);
-   piece(s*.147,1.187,.238,.079,.031,.014,[1,.423,.443]);
-   piece(s*.112,1.317,.24,.077,.013,.018,hair);
-   if(long)piece(s*.139,1.276,.246,.026,.015,.012,eye);
-   piece(s*.034,1.165,.242,.018,.018,.012,[.5,.14,.155]);
+   const x=s*.106-.009*glance,baseEye=1.219+.014*shut;
+   const opening=(1-shut)*(1-.1*joy-.1*run);
+   piece(x,baseEye,.24,.056,.012+.069*opening,.024,eye);
+   if(opening>.12){
+    piece(x,baseEye+.002,.254,.041,.031*opening,.008,[.46,.21,.14]);
+    piece(x-.009,baseEye+.045*opening,.255,.022,.022*opening,.01,cream);
+   }
+   piece(x,baseEye+.069*opening,.254,long?.071:.058,.012,.011,eye);
+   if(long)piece(x+s*.035,baseEye+.069*opening+.006,.252,.015,.012,.013,eye);
+   piece(s*.147,1.187+.008*joy,.238,.079,.031,.014,[1,.423,.443]);
+   piece(s*.112,1.312+.023*air+.009*joy-.012*land+.005*s*glance,.24,.077,.013,.018,hair);
   }
-  piece(0,1.153,.242,.057,.014,.012,[.5,.14,.155]);
+  const lip=[.46,.105,.139],width=.057+.024*joy-.013*air;
+  const gap=.013+.041*open;
+  piece(0,1.168-gap,.242,width,gap,.013,lip);
+  for(const s of [-1,1])piece(s*(width*.5+.004),1.158+.009*joy-.009*air,.242,.016,.017,.012,lip);
+  if(open>.27)piece(0,1.17-gap,.251,width*.68,gap*.36,.007,[1,.426,.47]);
   if(long){
    // Satin bow and a five-petal hair clip.
    for(const s of [-1,1])piece(s*.079,1.228,-.254,.124,.126,.068,scarf);
@@ -218,7 +241,7 @@ function scenery(avatar,pose=null,rose=false){
    piece(-.13,1.557,.068,.09,.052,.058,shine);
    piece(.176,1.392,.262,.103,.026,.017,gold);
   }
-  const headEnd=data.length;
+  const headEnd=data.length,arms=[];
   for(const s of [-1,1]){
    if(standing){
     if(pose?.passenger){
@@ -231,22 +254,32 @@ function scenery(avatar,pose=null,rose=false){
      piece(s*.29,.86,.43,.12,.12,.15,skin);
      continue;
     }
-    const jump=reduced?0:Math.min(1,pose.jump*2);
-    // Solve the hip and knee against a planted heel, then lift the trailing toe.
-    const swing=Math.max(0,s*weight),rise=swing*swing*(.115+.12*run);
-    const advance=s*step*(.241+.093*run),strideZ=advance*(pose.travelZ??1)+s*(.17*motion.sway+.16*jump);
-    const strideX=advance*(pose.travelX||0);
+    // Stance travels backwards at ground speed. During swing the heel
+    // clears first, then the knee leads and the foot extends for contact.
+    const swing=Math.max(0,s*Math.cos(phase)),flight=swing*swing*speed;
+    const arc=Math.asin(Math.sin(phase))*2/Math.PI;
+    const advance=s*(.268*arc*speed+.074*run*Math.sin(phase));
+    const rise=flight*(.139+.158*run-.061*s*Math.sin(phase));
+    const lead=s===1, tuck=air*(lead?.218:.153)+(lead?.055*rising:.124*falling);
+    const strideZ=advance*(pose.travelZ??1)+s*.17*motion.sway+(lead?.24:-.225)*air-.096*falling;
+    const strideX=advance*(pose.travelX||0)+s*(.053*air+.036*land);
     const radius=Math.hypot(strideZ,strideX);
-    const down=.65-sink-rise-jump*(s===1?.24:.11)-.06*motion.groove;
+    // Sample under the boot in world space. Only load a foot on contact.
+    const dx=s*.106+strideX,cy=Math.cos(pose.yaw),sy=Math.sin(pose.yaw);
+    const slope=free?ground(pose.x+cy*dx+sy*strideZ,pose.z+cy*strideZ-sy*dx)-ground(pose.x,pose.z):0;
+    const support=Math.max(-.065,Math.min(.104,slope))*(1-flight)*(1-air);
+    const down=.65-sink-rise-tuck-.06*motion.groove-support;
     const bend=Math.acos(Math.max(-1,Math.min(1,(down*down+radius*radius-.36**2-.29**2)/(.72*.29))));
     const hip=-Math.atan2(strideZ,down)-Math.atan2(.29*Math.sin(bend),.36+.29*Math.cos(bend));
-    const toe=-.32*swing+.13*s*step;
+    const toe=flight*(.32+.46*run-.49*s*Math.sin(phase))-.13*s*step+(lead?.09:.72)*air+.15*falling;
     const thigh=data.length;
     piece(s*.106,.385,0,.19,.406,.21,jeans,true);
     const shin=data.length;
     piece(s*.106,.12,0,.18,.32,.18,jeans,true);
     const ankle=data.length;
     piece(s*.106,.02,.034,.2,.13,.28,boot,true);
+    piece(s*.106,.016,.034,.202,.026,.283,boot.map(v=>v*.58),true);
+    piece(s*.106,.104,.174,.118,.018,.013,cuff,true);
     rotatePart(ankle,data.length,1,2,.12,0,toe-hip-bend);
     rotatePart(shin,data.length,1,2,.41,0,bend);
     rotatePart(thigh,data.length,1,2,.77,0,hip);
@@ -277,7 +310,7 @@ function scenery(avatar,pose=null,rose=false){
     piece(s*.296,.465,.015,.14,.13,.165,skin);
     piece(s*.237,.492,.077,.061,.072,.086,skin);
     for(let finger=0;finger<4;finger++){
-     const curl=.014*Math.sin(pose.stride+.3*finger)*speed;
+     const curl=.014*Math.sin(phase+.3*finger)*speed+.019*run+.007*idle*Math.sin(f*2.15-.26*finger);
      piece(s*.298,.446+curl,-.05+finger*.041,.126,.056,.037,skin);
     }
     if(s===1&&pose.lantern){
@@ -294,14 +327,16 @@ function scenery(avatar,pose=null,rose=false){
      }
      piece(.335,.803,.113,.081,.082,.061,[1,.73,.13]);
     }
-    const pump=s*(.55*step-.08*weight)*(pose.travelZ??1);
-    const flex=.14+.23*speed+.51*run+.15*Math.max(0,-pump)+.69*wave+.46*motion.groove;
-    const shoulder=pump*(1+.24*run)+.34*flex-1.24*reach-.45*wave-.3*jump;
-    rotatePart(wrist,data.length,1,2,.84-sink,0,s===1&&pose.lantern?flex-shoulder+.12*weight:.14*s*weight);
+    const pump=s*(.63*step-.11*weight)*(pose.travelZ??1);
+    const flex=.16+.24*speed+.65*run+.18*Math.max(0,-pump)+.69*wave+.46*motion.groove+.24*air+.21*land+.047*idle*breath;
+    const shoulder=pump*(1+.33*run)+.39*flex-1.24*reach-.45*wave
+      +s*.58*air-.41*rising+.26*falling+.32*land+.055*shift+.036*idle*breath;
+    rotatePart(wrist,data.length,1,2,.84-sink,0,s===1&&pose.lantern?flex-shoulder+.12*weight:.18*s*weight+.088*shift+.24*falling);
     rotatePart(elbow,data.length,1,2,1.05-sink,0,-flex);
     rotatePart(arm,data.length,1,2,1.26-sink,0,shoulder);
-    const lift=1.47*motion.spread+.96*motion.groove+.36*s*motion.sway+.81*jump;
-    rotatePart(arm,data.length,0,1,s*.296,1.26,s*(.05*speed+lift+wave*(2.03+.25*Math.sin(clock*12))));
+    const lift=1.47*motion.spread+.96*motion.groove+.36*s*motion.sway+.52*air+.59*falling+.26*land+.044*idle*(1+breath);
+    rotatePart(arm,data.length,0,1,s*.296,1.26-sink,s*(.074*speed+lift+wave*(2.03+.25*Math.sin(clock*12))));
+    arms.push([arm,data.length]);
    }else{
     piece(s*.105,.5,.19,.19,.16,.59,jeans);
     piece(s*.105,.15,.41,.18,.38,.17,jeans);
@@ -329,13 +364,17 @@ function scenery(avatar,pose=null,rose=false){
     data[i+1]=1.08+x*Math.sin(lean)+y*Math.cos(lean);
    }
   }
-  if(standing){
-   rotatePart(0,headEnd,0,2,0,0,counter);
-   rotatePart(headStart,headEnd,0,2,0,0,-.74*counter);
-   rotatePart(0,headEnd,0,1,0,.8,.115*motion.sway+.041*weight);
-   rotatePart(0,headEnd,1,2,.8,0,.055*speed+.104*run+.065*(pose.reach||0));
-   rotatePart(headStart,headEnd,0,2,0,0,.21*motion.sway+.052*motion.breathing);
-   for(let i=0;i<headEnd;i+=7)data[i+1]+=.01*motion.breathing+.035*motion.beat;
+  if(live){
+   const neck=standing?1.325-sink:1.075;
+   rotatePart(headStart,headEnd,1,2,neck,0,-.61*lean-.062*idle*breath+.039*speed*Math.cos(phase*2-.64)-.16*rising+.16*falling+.081*land);
+   rotatePart(headStart,headEnd,0,1,0,neck,.045*glance-.48*rock);
+   rotatePart(headStart,headEnd,0,2,0,0,-.77*counter+.21*(motion?.sway||0)+.18*glance);
+   for(const [start,end] of [[0,headEnd],...arms]){
+    rotatePart(start,end,0,2,0,0,counter);
+    rotatePart(start,end,0,1,0,.8,rock);
+    rotatePart(start,end,1,2,.8,0,lean);
+    for(let i=start;i<end;i+=7)data[i+1]+=shoulders;
+   }
   }
   const a=standing?pose.yaw+motion.turn+.18*motion.sway:0,X=pose?.x||0,Z=standing?pose.z:6;
   const groundY=standing?(pose.level??ground(X,Z))+pose.jump:base;
@@ -350,11 +389,6 @@ function scenery(avatar,pose=null,rose=false){
   for(let i=0;i<data.length;i+=7){
    const x=data[i],z=data[i+2];
    data[i]=X+x*Math.cos(a)+z*Math.sin(a);data[i+1]+=groundY;data[i+2]=Z+z*Math.cos(a)-x*Math.sin(a);
-  }
-  // Pack a world-space eyelid pivot for each eye, even on tilted heads.
-  for(const [start,end] of eyes){
-   const pivot=data[start+1]+.026;
-   for(let i=start;i<end;i+=7)data[i+6]=-20-pivot;
   }
   return new Float32Array(data);
  }
@@ -723,16 +757,14 @@ function drawOverlook(c,w,h,x,y,z,yaw,horizon,night,guest,groundLayer){
  }
 }
 
-const seatedModels=new Map();
+
 function visitors(guest){
  if(mode==='walking'&&pair.remote&&['hands','carry'].includes(duo.kind))return linkedModels();
  const group=[],connected=typeof pair!=='undefined'&&pair.remote;
  const together=!!(connected?.walking&&connected.sit&&sitting);
  function seated(x,style){
   const rest=duo.kind==='rest'&&x>0;
-  const id=[x,style,together,rest].join('/');
-  if(!seatedModels.has(id))seatedModels.set(id,scenery(true,{sit:true,x,style,together,rest}));
-  group.push(seatedModels.get(id));
+  group.push(scenery(true,{sit:true,x,style,together,rest}));
  }
  if(bodyView())group.push(scenery(true,myPose()));
  else if(guest)seated(connected?seatX():0,typeof pair==='undefined'?0:myLook());
